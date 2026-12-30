@@ -114,6 +114,14 @@ class RenderedTarget extends Target {
         this.currentCostume = 0;
 
         /**
+         * SKY: 角色类型（'3d' | '2d'）。null 表示尚未判定（读盘 / 老存档）。
+         * 这是角色的固有类型，3D 与 2D 不可互转；空间（space）是它落在哪一层，
+         * 两者分开存是为了让 3D 角色不必再借 2D 造型结构来证明自己是角色。
+         * @type {?string}
+         */
+        this.kind = null;
+
+        /**
          * Current rotation style.
          * @type {!string}
          */
@@ -172,10 +180,12 @@ class RenderedTarget extends Target {
 
     /**
      * Create a drawable with the this.renderer.
+     * 3D 内容层角色不参与 2D 渲染，因此不创建 drawable（drawableID 保持 null）。
      * @param {boolean} layerGroup The layer group this drawable should be added to
      */
     initDrawable (layerGroup) {
-        if (this.renderer) {
+        this.layerGroup = layerGroup;
+        if (this.renderer && this.space !== 'content' && this.kind !== '3d') {
             this.drawableID = this.renderer.createDrawable(layerGroup);
         }
         // If we're a clone, start the hats.
@@ -183,6 +193,32 @@ class RenderedTarget extends Target {
             this.runtime.startHats(
                 'control_start_as_clone', null, this
             );
+        }
+    }
+
+    /**
+     * 让 2D 渲染器和角色空间保持一致。
+     *
+     * 读盘时 drawable 先于 space 建好（序列化器是先建角色再填字段），所以空间确定之后
+     * 必须回来对一次账：内容层角色的 drawable 要销毁，退回落成 2D 的角色则补一个。
+     * @returns {void}
+     */
+    applySpaceToDrawable () {
+        // SKY: 类型与空间的一致性。老存档没有 kind，就按空间补一次；
+        // 有 kind 的角色（含克隆体）保持自己的类型，不被空间改写。
+        if (!this.isStage && !this.kind) {
+            this.kind = this.space === 'content' ? '3d' : '2d';
+        }
+        if (!this.renderer) return;
+        const content = this.space === 'content' || this.kind === '3d';
+        if (content && this.drawableID !== null) {
+            this.renderer.destroyDrawable(this.drawableID,
+                this.isStage ? StageLayering.BACKGROUND_LAYER : StageLayering.SPRITE_LAYER);
+            this.drawableID = null;
+        } else if (!content && this.drawableID === null) {
+            this.drawableID = this.renderer.createDrawable(
+                this.layerGroup || StageLayering.SPRITE_LAYER);
+            this.updateAllDrawableProperties();
         }
     }
 
@@ -265,7 +301,7 @@ class RenderedTarget extends Target {
         if (this.dragging && !force) return;
         const oldX = this.x;
         const oldY = this.y;
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             const position = this.runtime.runtimeOptions.fencing ?
                 this.renderer.getFencedPositionOfDrawable(this.drawableID, [x, y]) :
                 [x, y];
@@ -320,7 +356,7 @@ class RenderedTarget extends Target {
         }
         // Keep direction between -179 and +180.
         this.direction = MathUtil.wrapClamp(direction, -179, 180);
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             const {direction: renderedDirection, scale} = this._getRenderedDirectionAndScale();
             this.renderer.updateDrawableDirectionScale(this.drawableID, renderedDirection, scale);
             if (this.visible) {
@@ -350,7 +386,7 @@ class RenderedTarget extends Target {
             return;
         }
         this.visible = !!visible;
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             this.renderer.updateDrawableVisible(this.drawableID, this.visible);
             if (this.visible) {
                 this.emitVisualChange();
@@ -368,7 +404,7 @@ class RenderedTarget extends Target {
         if (this.isStage) {
             return;
         }
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             // Clamp to scales relative to costume and stage size.
             // See original ScratchSprite.as:setSize.
             const costumeSize = this.renderer.getCurrentSkinSize(this.drawableID);
@@ -403,7 +439,7 @@ class RenderedTarget extends Target {
     setEffect (effectName, value) { // used by compiler
         if (!Object.prototype.hasOwnProperty.call(this.effects, effectName)) return;
         this.effects[effectName] = value;
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             this.renderer.updateDrawableEffect(this.drawableID, effectName, value);
             if (this.visible) {
                 this.emitVisualChange();
@@ -420,7 +456,7 @@ class RenderedTarget extends Target {
             if (!Object.prototype.hasOwnProperty.call(this.effects, effectName)) continue;
             this.effects[effectName] = 0;
         }
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             for (const effectName in this.effects) {
                 if (!Object.prototype.hasOwnProperty.call(this.effects, effectName)) continue;
                 this.renderer.updateDrawableEffect(this.drawableID, effectName, 0);
@@ -437,6 +473,13 @@ class RenderedTarget extends Target {
      * @param {number} index New index of costume.
      */
     setCostume (index) {
+        // SKY: 3D 角色可以没有任何 2D 造型（模型才是它的外观）。
+        // 空造型列表下 wrapClamp 的区间是 [0, -1]，会算出 NaN，必须在这里挡住。
+        if (!this.sprite.costumes.length) {
+            this.currentCostume = 0;
+            this.runtime.requestTargetsUpdate(this);
+            return;
+        }
         // Keep the costume index within possible values.
         index = Math.round(index);
         if (index === Infinity || index === -Infinity || !index) {
@@ -446,7 +489,7 @@ class RenderedTarget extends Target {
         this.currentCostume = MathUtil.wrapClamp(
             index, 0, this.sprite.costumes.length - 1
         );
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             const costume = this.sprite.costumes[this.currentCostume];
             this.renderer.updateDrawableSkinId(this.drawableID, costume.skinId);
 
@@ -506,24 +549,10 @@ class RenderedTarget extends Target {
      * this target only has one costume.
      */
     deleteCostume (index) {
-        const originalCostumeCount = this.sprite.costumes.length;
-        if (originalCostumeCount === 1) return null;
-
-        if (index < 0 || index >= originalCostumeCount) {
-            return null;
+        const deletedCostume = this.sprite.deleteCostume(index);
+        if (deletedCostume) {
+            this.runtime.requestTargetsUpdate(this);
         }
-
-        const deletedCostume = this.sprite.deleteCostumeAt(index);
-
-        if (index === this.currentCostume && index === originalCostumeCount - 1) {
-            this.setCostume(index - 1);
-        } else if (index < this.currentCostume) {
-            this.setCostume(this.currentCostume - 1);
-        } else {
-            this.setCostume(this.currentCostume);
-        }
-
-        this.runtime.requestTargetsUpdate(this);
         return deletedCostume;
     }
 
@@ -563,13 +592,10 @@ class RenderedTarget extends Target {
      * @return {object} The deleted sound object, or null if no sound was deleted.
      */
     deleteSound (index) {
-        // Make sure the sound index is not out of bounds
-        if (index < 0 || index >= this.sprite.sounds.length) {
-            return null;
+        const deletedSound = this.sprite.deleteSound(index);
+        if (deletedSound) {
+            this.runtime.requestTargetsUpdate(this);
         }
-        // Delete the sound at the given index
-        const deletedSound = this.sprite.sounds.splice(index, 1)[0];
-        this.runtime.requestTargetsUpdate(this);
         return deletedSound;
     }
 
@@ -585,7 +611,7 @@ class RenderedTarget extends Target {
         } else if (rotationStyle === RenderedTarget.ROTATION_STYLE_LEFT_RIGHT) {
             this.rotationStyle = RenderedTarget.ROTATION_STYLE_LEFT_RIGHT;
         }
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             const {direction, scale} = this._getRenderedDirectionAndScale();
             this.renderer.updateDrawableDirectionScale(this.drawableID, direction, scale);
             if (this.visible) {
@@ -663,7 +689,7 @@ class RenderedTarget extends Target {
         if (newIndex === soundIndex) return false;
 
         const sound = this.sprite.sounds[soundIndex];
-        this.deleteSound(soundIndex);
+        this.sprite.deleteSoundAt(soundIndex);
         this.addSound(sound, newIndex);
         return true;
     }
@@ -681,14 +707,15 @@ class RenderedTarget extends Target {
      * Use when a batch has changed, e.g., when the drawable is first created.
      */
     updateAllDrawableProperties () {
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             const {direction, scale} = this._getRenderedDirectionAndScale();
             this.renderer.updateDrawablePosition(this.drawableID, [this.x, this.y]);
             this.renderer.updateDrawableDirectionScale(this.drawableID, direction, scale);
             this.renderer.updateDrawableVisible(this.drawableID, this.visible);
 
             const costume = this.getCostumes()[this.currentCostume];
-            this.renderer.updateDrawableSkinId(this.drawableID, costume.skinId);
+            // SKY: 空造型列表（3D 角色）没有任何 skin 可更新，跳过
+            if (costume) this.renderer.updateDrawableSkinId(this.drawableID, costume.skinId);
 
             for (const effectName in this.effects) {
                 if (!Object.prototype.hasOwnProperty.call(this.effects, effectName)) continue;
@@ -726,7 +753,7 @@ class RenderedTarget extends Target {
      * @return {?object} Tight bounding box, or null.
      */
     getBounds () {
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             return this.runtime.renderer.getBounds(this.drawableID);
         }
         return null;
@@ -738,7 +765,7 @@ class RenderedTarget extends Target {
      * @return {?object} Tight bounding box, or null.
      */
     getBoundsForBubble () {
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             return this.runtime.renderer.getBoundsForBubble(this.drawableID);
         }
         return null;
@@ -768,7 +795,7 @@ class RenderedTarget extends Target {
      * @return {boolean} True iff the rendered target is touching the point.
      */
     isTouchingPoint (x, y) {
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             return this.renderer.drawableTouching(this.drawableID, x, y);
         }
         return false;
@@ -779,7 +806,7 @@ class RenderedTarget extends Target {
      * @return {boolean} True iff the rendered target is touching the stage edge.
      */
     isTouchingEdge () {
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             const stageWidth = this.runtime.stageWidth;
             const stageHeight = this.runtime.stageHeight;
             const bounds = this.getBounds();
@@ -801,7 +828,7 @@ class RenderedTarget extends Target {
     isTouchingSprite (spriteName) {
         spriteName = Cast.toString(spriteName);
         const firstClone = this.runtime.getSpriteTargetByName(spriteName);
-        if (!firstClone || !this.renderer) {
+        if (!firstClone || !this.renderer || this.drawableID === null) {
             return false;
         }
         // Filter out dragging targets. This means a sprite that is being dragged
@@ -819,7 +846,7 @@ class RenderedTarget extends Target {
      * @return {Promise.<boolean>} True iff the rendered target is touching the color.
      */
     isTouchingColor (rgb) { // used by compiler
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             return this.renderer.isTouchingColor(this.drawableID, rgb);
         }
         return false;
@@ -832,7 +859,7 @@ class RenderedTarget extends Target {
      * @return {Promise.<boolean>} True iff the color is touching the color.
      */
     colorIsTouchingColor (targetRgb, maskRgb) { // used by compiler
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             return this.renderer.isTouchingColor(
                 this.drawableID,
                 targetRgb,
@@ -843,7 +870,7 @@ class RenderedTarget extends Target {
     }
 
     getLayerOrder () {
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             return this.renderer.getDrawableOrder(this.drawableID);
         }
         return null;
@@ -853,7 +880,7 @@ class RenderedTarget extends Target {
      * Move to the front layer.
      */
     goToFront () { // This should only ever be used for sprites // used by compiler
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             // Let the renderer re-order the sprite based on its knowledge
             // of what layers are present
             this.renderer.setDrawableOrder(this.drawableID, Infinity, StageLayering.SPRITE_LAYER);
@@ -866,7 +893,7 @@ class RenderedTarget extends Target {
      * Move to the back layer.
      */
     goToBack () { // This should only ever be used for sprites // used by compiler
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             // Let the renderer re-order the sprite based on its knowledge
             // of what layers are present
             this.renderer.setDrawableOrder(this.drawableID, -Infinity, StageLayering.SPRITE_LAYER, false);
@@ -880,7 +907,7 @@ class RenderedTarget extends Target {
      * @param {number} nLayers How many layers to go forward.
      */
     goForwardLayers (nLayers) { // used by compiler
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             this.renderer.setDrawableOrder(this.drawableID, nLayers, StageLayering.SPRITE_LAYER, true);
         }
 
@@ -892,7 +919,7 @@ class RenderedTarget extends Target {
      * @param {number} nLayers How many layers to go backward.
      */
     goBackwardLayers (nLayers) { // used by compiler
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             this.renderer.setDrawableOrder(this.drawableID, -nLayers, StageLayering.SPRITE_LAYER, true);
         }
 
@@ -904,7 +931,7 @@ class RenderedTarget extends Target {
      * @param {!RenderedTarget} other Other rendered target to move behind.
      */
     goBehindOther (other) {
-        if (this.renderer) {
+        if (this.renderer && this.drawableID !== null) {
             const otherLayer = this.renderer.setDrawableOrder(
                 other.drawableID, 0, StageLayering.SPRITE_LAYER, true);
             this.renderer.setDrawableOrder(this.drawableID, otherLayer, StageLayering.SPRITE_LAYER);
@@ -932,7 +959,8 @@ class RenderedTarget extends Target {
             };
         }
         const bounds = this.getBounds();
-        if (!bounds) return;
+        // 内容层角色没有 2D 绘制对象，也就没有 2D 边界；原样返回，别被 2D 舞台的墙挡住
+        if (!bounds) return [newX, newY];
         // Adjust the known bounds to the target position.
         bounds.left += (newX - this.x);
         bounds.right += (newX - this.x);
@@ -979,6 +1007,23 @@ class RenderedTarget extends Target {
         newClone.effects = Clone.simple(this.effects);
         newClone.variables = this.duplicateVariables();
         newClone._edgeActivatedHatValues = Clone.simple(this._edgeActivatedHatValues);
+        // SKY: 克隆体继承 3D 姿态（否则「克隆自己」出来的方块会掉到 z=0）
+        if (this.sky3d) newClone.sky3d = Clone.simple(this.sky3d);
+        // SKY: 克隆体必须继承角色空间，否则 3D 角色的克隆会被当成界面层角色
+        if (this.space === 'content' || this.space === 'ui') newClone.space = this.space;
+        // SKY: 类型跟着克隆体走，3D 克隆永远是 3D（模型/贴图共用本体资源）
+        if (this.kind) newClone.kind = this.kind;
+        // 空间定下来之后再对一次 2D drawable：内容层克隆不能留 2D 绘制对象
+        newClone.applySpaceToDrawable();
+        // SKY: 克隆体复制 3D 资产清单（模型/贴图是只读清单，浅拷贝数组即可，
+        // 条目本身不被改写；真要改模型就整条替换）
+        if (Array.isArray(this.models)) newClone.models = this.models.slice();
+        if (Array.isArray(this.textures)) newClone.textures = this.textures.slice();
+        // SKY: 克隆体不拥有独立的资源列表，但把文件夹清单带上不会影响共享资源，
+        // 这样克隆体被单独序列化时不会丢掉空文件夹。
+        if (this.skyFolders) newClone.skyFolders = JSON.parse(JSON.stringify(this.skyFolders));
+        // SKY: 原生文件夹模式下角色自身的文件夹归属也要跟着克隆体走。
+        if (typeof this.skyFolder === 'string' && this.skyFolder) newClone.skyFolder = this.skyFolder;
         newClone.initDrawable(StageLayering.SPRITE_LAYER);
         newClone.updateAllDrawableProperties();
         return newClone;
@@ -1003,6 +1048,18 @@ class RenderedTarget extends Target {
             newTarget.rotationStyle = this.rotationStyle;
             newTarget.effects = JSON.parse(JSON.stringify(this.effects));
             newTarget.variables = this.duplicateVariables(newTarget.blocks);
+            // SKY: 复制角色（不是克隆积木）也要保留 3D 身份与资产，
+            // 否则复制出来的方块会掉成没有造型的 2D 角色。
+            if (this.space === 'content' || this.space === 'ui') newTarget.space = this.space;
+            if (this.kind) newTarget.kind = this.kind;
+            if (this.sky3d) newTarget.sky3d = JSON.parse(JSON.stringify(this.sky3d));
+            if (Array.isArray(this.models)) newTarget.models = this.models.slice();
+            if (Array.isArray(this.textures)) newTarget.textures = this.textures.slice();
+            // SKY: 复制角色时保留角色区/造型区文件夹清单（包括空文件夹）。
+            if (this.skyFolders) newTarget.skyFolders = JSON.parse(JSON.stringify(this.skyFolders));
+            // SKY: 原生文件夹模式下复制角色仍应留在原文件夹里。
+            if (typeof this.skyFolder === 'string' && this.skyFolder) newTarget.skyFolder = this.skyFolder;
+            newTarget.applySpaceToDrawable();
             newTarget.updateAllDrawableProperties();
             return newTarget;
         });
@@ -1073,7 +1130,7 @@ class RenderedTarget extends Target {
      */
     toJSON () {
         const costumes = this.getCostumes();
-        return {
+        const json = {
             id: this.id,
             name: this.getName(),
             isStage: this.isStage,
@@ -1099,6 +1156,42 @@ class RenderedTarget extends Target {
             videoState: this.videoState
 
         };
+        // SKY: 3D 姿态必须进 toJSON —— sb3 的序列化入口拿的是这里的扁平对象，
+        // 少了它保存 / 切换标签页后 3D 姿态就丢了。
+        if (this.sky3d) json.sky3d = this.sky3d;
+        // SKY: 角色空间同理。sb3 的 serialize() 会先调 toJSON() 再写盘，
+        // 这里不带上，落盘时就会被静默丢掉（曾经踩过）。
+        if (this.space === 'content' || this.space === 'ui') json.space = this.space;
+        // SKY: 3D 类型进存档；2D 不写（标准 sb3 不带这个字段，别污染原版存档）。
+        if (this.kind === '3d') json.kind = '3d';
+        // SKY: 3D 专属资产跟着角色一起存档。和 space 同理，不写进 toJSON 就等于不存在。
+        // 类型是 3D 但空间还没落位（比如手改的 .sprite3）也要带上资产。
+        if (this.space === 'content' || this.kind === '3d') {
+            // 空数组也写：3D 角色的结构里 models / textures 永远是清单，不是缺失字段
+            json.models = Array.isArray(this.models) ? this.models : [];
+            json.textures = Array.isArray(this.textures) ? this.textures : [];
+        }
+        // SKY: 3D 缩略图只在内存里存在（角色卡片要显示），不进存档，
+        // 所以这里带上它只影响 GUI 的 targetsUpdate，不会写进 sb3。
+        if (this.thumbnail) json.thumbnail = this.thumbnail;
+        // SKY: 角色区/造型区文件夹清单（含空文件夹）必须进 toJSON，
+        // 否则 emitTargetsUpdate 和 sb3 序列化都会把它静默丢掉。
+        if (this.skyFolders && typeof this.skyFolders === 'object' &&
+            Object.keys(this.skyFolders).length) {
+            json.skyFolders = this.skyFolders;
+        }
+        // SKY: 原生文件夹模式下角色所属文件夹（不写入名字），随角色存档。
+        if (typeof this.skyFolder === 'string' && this.skyFolder) {
+            json.skyFolder = this.skyFolder;
+        }
+        // SKY: Gandi3 代码框与代码文件分组：必须进 toJSON，否则保存时被静默丢掉。
+        if (this.frames && typeof this.frames === 'object' && !Array.isArray(this.frames)) {
+            json.frames = this.frames;
+        }
+        if (this.gandi && typeof this.gandi === 'object' && !Array.isArray(this.gandi)) {
+            json.gandi = this.gandi;
+        }
+        return json;
     }
 
     /**
@@ -1110,7 +1203,6 @@ class RenderedTarget extends Target {
         }
         this.runtime.stopForTarget(this);
         this.runtime.removeExecutable(this);
-        this.sprite.removeClone(this);
         if (this.renderer && this.drawableID !== null) {
             this.renderer.destroyDrawable(this.drawableID, this.isStage ?
                 StageLayering.BACKGROUND_LAYER :
@@ -1120,6 +1212,7 @@ class RenderedTarget extends Target {
                 this.runtime.requestRedraw();
             }
         }
+        this.sprite.removeClone(this);
     }
 }
 

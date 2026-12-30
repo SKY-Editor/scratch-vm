@@ -18,6 +18,8 @@ class Scratch3MotionBlocks {
     getPrimitives () {
         return {
             motion_movesteps: this.moveSteps,
+            // SKY: Gandi3 core block「移动 ? 格(40步)」
+            motion_movegrids: this.moveGrids,
             motion_gotoxy: this.goToXY,
             motion_goto: this.goTo,
             motion_turnright: this.turnRight,
@@ -64,6 +66,11 @@ class Scratch3MotionBlocks {
     moveSteps (args, util) {
         const steps = Cast.toNumber(args.STEPS);
         this._moveSteps(steps, util.target);
+    }
+    // SKY: Gandi3「移动 ? 格(40步)」= 移动 ? × 40 步
+    moveGrids (args, util) {
+        const grids = Cast.toNumber(args.GRIDS);
+        this._moveSteps(grids * 40, util.target);
     }
     _moveSteps (steps, target) { // used by compiler
         const radians = MathUtil.degToRad(90 - target.direction);

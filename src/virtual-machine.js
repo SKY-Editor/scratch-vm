@@ -16,6 +16,7 @@ const Runtime = require('./engine/runtime');
 const RenderedTarget = require('./sprites/rendered-target');
 const Sprite = require('./sprites/sprite');
 const StringUtil = require('./util/string-util');
+const uid = require('./util/uid');
 const formatMessage = require('format-message');
 
 const Variable = require('./engine/variable');
@@ -23,12 +24,17 @@ const newBlockIds = require('./util/new-block-ids');
 
 const {loadCostume} = require('./import/load-costume.js');
 const {loadSound} = require('./import/load-sound.js');
-const {serializeSounds, serializeCostumes} = require('./serialization/serialize-assets');
+const {serializeSounds, serializeCostumes, serializeTextures} = require('./serialization/serialize-assets');
 require('canvas-toBlob');
 const {exportCostume} = require('./serialization/tw-costume-import-export');
 const Base64Util = require('./util/base64-util');
+const Sampler = require('./engine/tw-sampler.js');
 
 const RESERVED_NAMES = ['_mouse_', '_stage_', '_edge_', '_myself_', '_random_'];
+
+// SKY R74/R102: 所有项目默认加载 TurboWarp「注释积木」与 Gandi3「场景」扩展，
+// 多舞台作为默认能力时积木栏从一开始就显示场景积木分类。
+const DEFAULT_PROJECT_EXTENSION_IDS = ['lmscomments', 'gandiScene'];
 
 const CORE_EXTENSIONS = [
     // 'motion',
@@ -67,6 +73,8 @@ class VirtualMachine extends EventEmitter {
          * @type {!Runtime}
          */
         this.runtime = new Runtime();
+        // SKY: 场景切换需要调用 VM 的编辑对象 / 工作区刷新
+        this.runtime.gandiScenes.vm = this;
         centralDispatch.setService('runtime', createRuntimeService(this.runtime)).catch(e => {
             log.error(`Failed to register runtime service: ${JSON.stringify(e)}`);
         });
@@ -222,6 +230,7 @@ class VirtualMachine extends EventEmitter {
             RenderedTarget,
             JSZip,
             Variable,
+            Sampler,
 
             these_broke_before_and_will_break_again: () => {
                 console.warn('You are using unsupported APIs. WHEN your code breaks, do not expect help.');
@@ -517,6 +526,137 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * SKY: Gandi3 多场景项目自动安装内置「场景」扩展（与 Gandi3 文档一致：
+     * 建立第二个场景后自动装上场景扩展，普通单场景项目不提前安装）。
+     */
+    ensureGandiSceneExtension () {
+        const manager = this.runtime.gandiScenes;
+        if (!manager || manager.scenes.length < 2 || !this.extensionManager) return;
+        try {
+            if (!this.extensionManager.isExtensionLoaded('gandiScene')) {
+                this.extensionManager.loadExtensionIdSync('gandiScene');
+                if (typeof this.extensionManager.refreshBlocks === 'function') {
+                    this.extensionManager.refreshBlocks();
+                }
+            }
+        } catch (error) {
+            log.warn(`无法自动安装场景扩展: ${error}`);
+        }
+    }
+
+    /**
+     * SKY: 新建空白场景并切换过去（面板胶囊 / 场景扩展默认入口使用）。
+     * @param {{name?: string}} [options]
+     * @returns {Promise<{id: string, name: string, active: boolean, entry: boolean}>}
+     */
+    async createGandiScene (options) {
+        const manager = this.runtime.gandiScenes;
+        if (!manager || typeof manager.createScene !== 'function') {
+            throw new Error('场景管理尚未准备好');
+        }
+        const scene = await manager.createScene(options);
+        if (!scene) throw new Error('新建场景失败');
+        this.ensureGandiSceneExtension();
+        manager.switchScene(scene.id);
+        return scene;
+    }
+
+    /**
+     * SKY: Gandi3 多场景「导入场景」。把一个 sb3 项目（多场景项目会逐场景导入）追加到
+     * 当前作品的场景列表里，不改变当前正在编辑的场景、舞台与已有积木。
+     * @param {ArrayBuffer|Uint8Array|object} input sb3 二进制数据或 project.json 对象
+     * @param {{fallbackName?: string}} [options] 普通单场景项目导入时用作场景名
+     * @returns {Promise<{count: number, scenes: Array<{id: string, name: string}>}>}
+     */
+    importGandiScenes (input, options) {
+        if (typeof input === 'object' && !(input instanceof ArrayBuffer) && !ArrayBuffer.isView(input)) {
+            input = JSON.stringify(input);
+        }
+        const validationPromise = new Promise((resolve, reject) => {
+            const validate = require('scratch-parser');
+            validate(input, false, (error, res) => {
+                if (error) return reject(error);
+                resolve(res);
+            });
+        }).catch(error => {
+            if (Object.prototype.hasOwnProperty.call(error, 'validationError')) {
+                return Promise.reject(JSON.stringify(error));
+            }
+            return Promise.reject(error);
+        });
+        return validationPromise.then(async validatedInput => {
+            const projectJSON = validatedInput[0];
+            const zip = validatedInput[1];
+            if (!projectJSON || projectJSON.projectVersion !== 3) {
+                throw new Error('只支持导入 Scratch 3（.sb3）项目');
+            }
+            const sb3 = require('./serialization/sb3');
+            const opts = options && typeof options === 'object' ? options : {};
+            const parsed = await sb3.parseScenesForImport(projectJSON, zip, this.runtime, {
+                fallbackName: typeof opts.fallbackName === 'string' ? opts.fallbackName : ''
+            });
+            const manager = this.runtime.gandiScenes;
+            const usedIds = new Set(manager.scenes.map(scene => scene.id));
+            const remap = new Map();
+            for (const record of parsed.records) {
+                if (usedIds.has(record.id)) {
+                    const newId = uid();
+                    remap.set(record.id, newId);
+                    record.id = newId;
+                }
+                usedIds.add(record.id);
+            }
+            if (remap.size) {
+                const replaceRefs = value => {
+                    if (typeof value === 'string') return remap.has(value) ? remap.get(value) : value;
+                    if (Array.isArray(value)) {
+                        for (let i = 0; i < value.length; i++) {
+                            value[i] = replaceRefs(value[i]);
+                        }
+                        return value;
+                    }
+                    if (value && typeof value === 'object') {
+                        for (const key of Object.keys(value)) {
+                            value[key] = replaceRefs(value[key]);
+                        }
+                    }
+                    return value;
+                };
+                for (const record of parsed.records) {
+                    for (const target of record.targets) {
+                        if (target && target.blocks && target.blocks._blocks) {
+                            replaceRefs(target.blocks._blocks);
+                        }
+                    }
+                }
+            }
+            const count = manager.addSceneRecords(parsed.records);
+            let loadedAnyExtension = false;
+            if (this.extensionManager && Array.isArray(parsed.extensionIDs)) {
+                for (const extensionID of parsed.extensionIDs) {
+                    if (!extensionID || this.extensionManager.isExtensionLoaded(extensionID)) continue;
+                    try {
+                        if (this.extensionManager.isBuiltinExtension(extensionID)) {
+                            this.extensionManager.loadExtensionIdSync(extensionID);
+                            loadedAnyExtension = true;
+                        }
+                    } catch (error) {
+                        log.warn(`导入场景时无法加载扩展 ${extensionID}: ${error}`);
+                    }
+                }
+                if (loadedAnyExtension && typeof this.extensionManager.refreshBlocks === 'function') {
+                    this.extensionManager.refreshBlocks();
+                }
+            }
+            if (count > 0) this.ensureGandiSceneExtension();
+            return {
+                count,
+                scenes: count > 0 ? manager.scenes.slice(-count).map(scene => ({id: scene.id, name: scene.name})) : []
+            };
+        });
+    }
+
+    /**
      * Load a project from the Scratch web site, by ID.
      * @param {string} id - the ID of the project to download, as a string.
      */
@@ -627,14 +767,33 @@ class VirtualMachine extends EventEmitter {
      * @type {Array<object>} Array of all assets currently in the runtime
      */
     get assets () {
-        const costumesAndSounds = this.runtime.targets.reduce((acc, target) => (
+        const sources = this.runtime.targets.slice();
+        if (this.runtime.gandiScenes && typeof this.runtime.gandiScenes.getAllTargets === 'function') {
+            for (const target of this.runtime.gandiScenes.getAllTargets()) {
+                if (sources.indexOf(target) === -1) sources.push(target);
+            }
+        }
+        const costumesAndSounds = sources.reduce((acc, target) => (
             acc
                 .concat(target.sprite.sounds.map(sound => sound.asset))
                 .concat(target.sprite.costumes.map(costume => costume.asset))
         ), []);
+        const textures = sources.reduce((acc, target) => {
+            const list = Array.isArray(target.textures) ? target.textures : [];
+            list.forEach(texture => {
+                if (!texture) return;
+                let asset = texture.asset;
+                if (!asset && texture.assetId && this.runtime.storage) {
+                    asset = this.runtime.storage.get(texture.assetId);
+                }
+                if (asset) acc.push(asset);
+            });
+            return acc;
+        }, []);
         const fonts = this.runtime.fontManager.serializeAssets();
         return [
             ...costumesAndSounds,
+            ...textures,
             ...fonts
         ];
     }
@@ -646,6 +805,7 @@ class VirtualMachine extends EventEmitter {
     serializeAssets (targetId) {
         const costumeDescs = serializeCostumes(this.runtime, targetId);
         const soundDescs = serializeSounds(this.runtime, targetId);
+        const textureDescs = serializeTextures(this.runtime, targetId);
         const fontDescs = this.runtime.fontManager.serializeAssets().map(asset => ({
             fileName: `${asset.assetId}.${asset.dataFormat}`,
             fileContent: asset.data
@@ -653,6 +813,7 @@ class VirtualMachine extends EventEmitter {
         return [
             ...costumeDescs,
             ...soundDescs,
+            ...textureDescs,
             ...fontDescs
         ];
     }
@@ -746,7 +907,7 @@ class VirtualMachine extends EventEmitter {
             return Promise.reject('Unable to verify Scratch Project version.');
         };
         return deserializePromise()
-            .then(({targets, extensions}) => {
+            .then(({targets, extensions, layerOrder, gandiScenes}) => {
                 if (typeof performance !== 'undefined') {
                     performance.mark('scratch-vm-deserialize-end');
                     try {
@@ -760,7 +921,7 @@ class VirtualMachine extends EventEmitter {
                         log.error(e);
                     }
                 }
-                return this.installTargets(targets, extensions, true);
+                return this.installTargets(targets, extensions, true, layerOrder, gandiScenes);
             });
     }
 
@@ -801,26 +962,48 @@ class VirtualMachine extends EventEmitter {
      * @param {Array.<Target>} targets - the targets to be installed
      * @param {ImportedExtensionsInfo} extensions - metadata about extensions used by these targets
      * @param {boolean} wholeProject - set to true if installing a whole project, as opposed to a single sprite.
+     * @param {number[]} [layerOrder] - layer order of each target, same order as targets.
+     * @param {object} [gandiScenesDescriptor] - SKY: Gandi3 多场景描述（非多场景项目为空）
      * @returns {Promise} resolved once targets have been installed
      */
-    async installTargets (targets, extensions, wholeProject) {
+    async installTargets (targets, extensions, wholeProject, layerOrder, gandiScenesDescriptor) {
+        // SKY: 先把场景表写入，扩展动态菜单（例如“场景”积木的场景下拉）在
+        // _loadExtensions / 首次 emitWorkspaceUpdate 之前即可读到全部场景。
+        if (wholeProject && this.runtime.gandiScenes) {
+            if (gandiScenesDescriptor) {
+                this.runtime.gandiScenes.prepareProject(gandiScenesDescriptor);
+            } else {
+                this.runtime.gandiScenes.resetForCurrentTargets();
+            }
+        }
         await this.extensionManager.allAsyncExtensionsLoaded();
+
+        let layerOrders = null;
+        if (layerOrder) {
+            layerOrders = new Map();
+            targets.forEach((target, index) => {
+                if (target) {
+                    layerOrders.set(target, layerOrder[index]);
+                }
+            });
+        }
 
         targets = targets.filter(target => !!target);
 
-        return this._loadExtensions(extensions.extensionIDs, extensions.extensionURLs).then(() => {
+        const projectExtensionIDs = wholeProject ?
+            new Set([].concat(Array.from(extensions.extensionIDs), DEFAULT_PROJECT_EXTENSION_IDS)) :
+            extensions.extensionIDs;
+        return this._loadExtensions(projectExtensionIDs, extensions.extensionURLs).then(() => {
             targets.forEach(target => {
                 this.runtime.addTarget(target);
                 (/** @type RenderedTarget */ target).updateAllDrawableProperties();
                 // Ensure unique sprite name
                 if (target.isSprite()) this.renameSprite(target.id, target.getName());
             });
-            // Sort the executable targets by layerOrder.
-            // Remove layerOrder property after use.
-            this.runtime.executableTargets.sort((a, b) => a.layerOrder - b.layerOrder);
-            targets.forEach(target => {
-                delete target.layerOrder;
-            });
+            if (layerOrders) {
+                // Sort the executable targets by layer order.
+                this.runtime.executableTargets.sort((a, b) => layerOrders.get(a) - layerOrders.get(b));
+            }
 
             // Select the first target for editing, e.g., the first sprite.
             if (wholeProject && (targets.length > 1)) {
@@ -842,6 +1025,11 @@ class VirtualMachine extends EventEmitter {
             this.emitWorkspaceUpdate();
             this.runtime.setEditingTarget(this.editingTarget);
             this.runtime.ioDevices.cloud.setStage(this.runtime.getTargetForStage());
+
+            // SKY: 多场景项目安装完成后处理上次停留场景并广播场景 UI。
+            if (wholeProject && this.runtime.gandiScenes) {
+                this.runtime.gandiScenes.finishProjectLoad();
+            }
         });
     }
 
@@ -911,8 +1099,8 @@ class VirtualMachine extends EventEmitter {
 
         const sb2 = require('./serialization/sb2');
         return sb2.deserialize(sprite, this.runtime, true, zip)
-            .then(({targets, extensions}) =>
-                this.installTargets(targets, extensions, false));
+            .then(({targets, extensions, layerOrder}) =>
+                this.installTargets(targets, extensions, false, layerOrder));
     }
 
     /**
@@ -926,7 +1114,7 @@ class VirtualMachine extends EventEmitter {
         const sb3 = require('./serialization/sb3');
         return sb3
             .deserialize(sprite, this.runtime, zip, true)
-            .then(({targets, extensions}) => this.installTargets(targets, extensions, false));
+            .then(({targets, extensions, layerOrder}) => this.installTargets(targets, extensions, false, layerOrder));
     }
 
     /**
@@ -1019,17 +1207,27 @@ class VirtualMachine extends EventEmitter {
     /**
      * Delete a costume from the current editing target.
      * @param {int} costumeIndex - the index of the costume to be removed.
-     * @return {?function} A function to restore the deleted costume, or null,
+     * @returns {(() => Promise<void>)|null} A function to restore the deleted costume, or null
      * if no costume was deleted.
      */
     deleteCostume (costumeIndex) {
-        const deletedCostume = this.editingTarget.deleteCostume(costumeIndex);
+        const target = this.editingTarget;
+        const deletedCostume = target.deleteCostume(costumeIndex);
         if (deletedCostume) {
-            const target = this.editingTarget;
             this.runtime.emitProjectChanged();
             return () => {
-                target.addCostume(deletedCostume);
-                this.emitTargetsUpdate();
+                const md5ext = `${deletedCostume.assetId}.${deletedCostume.dataFormat}`;
+                return loadCostume(md5ext, deletedCostume, this.runtime).then(() => {
+                    if (target.sprite.clones.length === 0) {
+                        // Sprite was deleted while we were loading
+                        if (this.runtime.renderer && typeof deletedCostume.skinId === 'number') {
+                            this.runtime.renderer.destroySkin(deletedCostume.skinId);
+                        }
+                        return;
+                    }
+                    target.addCostume(deletedCostume);
+                    this.emitTargetsUpdate();
+                });
             };
         }
         return null;
@@ -1122,8 +1320,8 @@ class VirtualMachine extends EventEmitter {
     /**
      * Delete a sound from the current editing target.
      * @param {int} soundIndex - the index of the sound to be removed.
-     * @return {?Function} A function to restore the sound that was deleted,
-     * or null, if no sound was deleted.
+     * @returns {(() => Promise<void>)|null} A function to restore the deleted sound, or null
+     * if no sound was deleted.
      */
     deleteSound (soundIndex) {
         const target = this.editingTarget;
@@ -1131,8 +1329,18 @@ class VirtualMachine extends EventEmitter {
         if (deletedSound) {
             this.runtime.emitProjectChanged();
             const restoreFun = () => {
-                target.addSound(deletedSound);
-                this.emitTargetsUpdate();
+                const soundBank = target.sprite.soundBank;
+                return loadSound(deletedSound, this.runtime, soundBank).then(() => {
+                    if (target.sprite.clones.length === 0) {
+                        // Sprite was deleted while we were loading
+                        if (soundBank && typeof soundBank.removeSoundPlayer === 'function') {
+                            soundBank.removeSoundPlayer(deletedSound.soundId);
+                        }
+                        return;
+                    }
+                    target.addSound(deletedSound);
+                    this.emitTargetsUpdate();
+                });
             };
             return restoreFun;
         }
@@ -1356,7 +1564,6 @@ class VirtualMachine extends EventEmitter {
         const target = this.runtime.getTargetById(targetId);
 
         if (target) {
-            const targetIndexBeforeDelete = this.runtime.targets.map(t => t.id).indexOf(target.id);
             if (!target.isSprite()) {
                 throw new Error('Cannot delete non-sprite targets.');
             }
@@ -1369,19 +1576,21 @@ class VirtualMachine extends EventEmitter {
             // Remove monitors from the runtime state and remove the
             // target-specific monitored blocks (e.g. local variables)
             target.deleteMonitors();
-            const currentEditingTarget = this.editingTarget;
-            for (let i = 0; i < sprite.clones.length; i++) {
-                const clone = sprite.clones[i];
-                this.runtime.stopForTarget(sprite.clones[i]);
-                this.runtime.disposeTarget(sprite.clones[i]);
-                // Ensure editing target is switched if we are deleting it.
-                if (clone === currentEditingTarget) {
-                    const nextTargetIndex = Math.min(this.runtime.targets.length - 1, targetIndexBeforeDelete);
-                    if (this.runtime.targets.length > 0){
-                        this.setEditingTarget(this.runtime.targets[nextTargetIndex].id);
-                    } else {
-                        this.editingTarget = null;
-                    }
+            const targetIndexBeforeDelete = this.runtime.targets.indexOf(target);
+
+            // disposeTarget removes from sprite.clones, so iterate over a copy
+            const clones = sprite.clones.slice();
+            for (const clone of clones) {
+                this.runtime.stopForTarget(clone);
+                this.runtime.disposeTarget(clone);
+            }
+
+            if (this.editingTarget && this.editingTarget.sprite === sprite) {
+                const targets = this.runtime.targets;
+                if (targets.length > 0) {
+                    this.setEditingTarget(targets[Math.min(targets.length - 1, targetIndexBeforeDelete)].id);
+                } else {
+                    this.editingTarget = null;
                 }
             }
             // Sprite object should be deleted by GC.

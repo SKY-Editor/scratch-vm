@@ -2,6 +2,7 @@ const Timer = require('../util/timer');
 const Thread = require('./thread');
 const execute = require('./execute.js');
 const compilerExecute = require('../compiler/jsexecute');
+const Sampler = require('./tw-sampler');
 
 /**
  * Profiler frame name for stepping a single thread.
@@ -90,6 +91,10 @@ class Sequencer {
                numActiveThreads > 0 &&
                this.timer.timeElapsed() < WORK_TIME &&
                (this.runtime.turboMode || !this.runtime.redrawRequested)) {
+            // SKY: Gandi3 帧间隔按调度轮更新；同一帧内多轮的 dt 累加等于真实流逝时间。
+            if (this.runtime.updateDeltaTimeForRound) {
+                this.runtime.updateDeltaTimeForRound();
+            }
             if (this.runtime.profiler !== null) {
                 if (stepThreadsInnerProfilerId === -1) {
                     stepThreadsInnerProfilerId = this.runtime.profiler.idByName(stepThreadsInnerProfilerFrame);
@@ -178,6 +183,7 @@ class Sequencer {
     stepThread (thread) {
         if (thread.isCompiled) {
             compilerExecute(thread);
+            if (this.runtime.sampler.enableBasic) this.runtime.sampler.pc[0] = Sampler.RUNTIME;
             return;
         }
 
@@ -370,6 +376,7 @@ class Sequencer {
         if (thread.isCompiled) {
             thread.procedures = null;
             thread.generator = null;
+            thread.compiledFunction = null;
         }
     }
 }

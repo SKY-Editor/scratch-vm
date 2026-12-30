@@ -172,7 +172,66 @@ const deserializeCostume = function (costume, runtime, zip, assetFileName, textL
     ]);
 };
 
+/**
+ * Deserializes a 3D texture from the project zip into the runtime storage cache.
+ * Texture entries only carry an assetId / md5ext; the binary lives in the zip
+ * just like costumes and sounds. Loading it here makes `storage.get(assetId)`
+ * work for the 3D engine and for the file tree without special cases later.
+ * @param {object} texture Descriptor for texture from sb3 file
+ * @param {Runtime} runtime The runtime containing the storage to cache the texture in
+ * @param {JSZip} zip The zip containing the image file being described by `texture`
+ * @return {Promise} Promise that resolves after the texture asset has been stored,
+ * or with null when the asset is unavailable.
+ */
+const deserializeTexture = function (texture, runtime, zip) {
+    const storage = runtime.storage;
+    if (!storage || !texture) return Promise.resolve(null);
+    const md5ext = texture.md5ext || '';
+    const assetId = texture.assetId || (md5ext ? md5ext.replace(/\.[^.]+$/, '') : null);
+    if (!assetId) return Promise.resolve(null);
+    const dataFormat = (texture.dataFormat || (md5ext.split('.').pop()) || 'png').toLowerCase();
+    const cacheAsset = asset => {
+        if (!asset || !asset.data) return null;
+        texture.assetId = asset.assetId;
+        texture.dataFormat = asset.dataFormat || dataFormat;
+        texture.md5ext = `${asset.assetId}.${texture.dataFormat}`;
+        if (storage.builtinHelper && typeof storage.builtinHelper._store === 'function') {
+            storage.builtinHelper._store(asset.assetType, asset.dataFormat, asset.data, asset.assetId);
+        }
+        return texture;
+    };
+
+    let assetPromise = null;
+    if (zip) {
+        const fileName = `${assetId}.${dataFormat}`;
+        let textureFile = zip.file(fileName);
+        if (!textureFile) {
+            const fileMatch = new RegExp(`^([^/]*/)?${fileName}$`);
+            textureFile = zip.file(fileMatch)[0];
+        }
+        if (textureFile) {
+            if (!JSZip.support.uint8array) {
+                log.error('JSZip uint8array is not supported in this browser.');
+                return Promise.resolve(null);
+            }
+            assetPromise = textureFile.async('uint8array').then(data => storage.createAsset(
+                storage.AssetType.ImageBitmap,
+                dataFormat,
+                data,
+                assetId,
+                false
+            ));
+        }
+    }
+    if (!assetPromise) {
+        // Project JSON from a server has no zip; try the normal asset stores.
+        assetPromise = storage.load(storage.AssetType.ImageBitmap, assetId, dataFormat);
+    }
+    return assetPromise.then(cacheAsset).catch(() => null);
+};
+
 module.exports = {
     deserializeSound,
-    deserializeCostume
+    deserializeCostume,
+    deserializeTexture
 };

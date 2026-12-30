@@ -15,7 +15,10 @@ const defaults = {
     faceSensing: 'https://extensions.turbowarp.org/lab/face-sensing.js',
 
     // Video Sprites - https://lab.scratch.mit.edu/videosprites/
-    videoSprites: 'https://extensions.turbowarp.org/lab/video-sprites.js'
+    videoSprites: 'https://extensions.turbowarp.org/lab/video-sprites.js',
+
+    // TurboWarp Comment Blocks (LilyMakesThings) - built into SKYEditor, URL kept for interop
+    lmscomments: 'https://extensions.turbowarp.org/Lily/CommentBlocks.js'
 };
 
 module.exports = defaults;

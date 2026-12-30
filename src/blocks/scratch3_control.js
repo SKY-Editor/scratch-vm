@@ -1,4 +1,12 @@
 const Cast = require('../util/cast');
+const {
+    IF_OPCODE,
+    IF_ELSE_OPCODE,
+    ifConditionCount,
+    ifConditionName,
+    ifBranchNumber,
+    ifHasElse
+} = require('../util/gandi-extensible');
 
 class Scratch3ControlBlocks {
     constructor (runtime) {
@@ -122,19 +130,23 @@ class Scratch3ControlBlocks {
     }
 
     if (args, util) {
-        const condition = Cast.toBoolean(args.CONDITION);
-        if (condition) {
-            util.startBranch(1, false);
-        }
+        const branch = this._matchingBranch(args, IF_OPCODE);
+        if (branch) util.startBranch(branch, false);
     }
 
     ifElse (args, util) {
-        const condition = Cast.toBoolean(args.CONDITION);
-        if (condition) {
-            util.startBranch(1, false);
-        } else {
-            util.startBranch(2, false);
+        const branch = this._matchingBranch(args, IF_ELSE_OPCODE);
+        if (branch) util.startBranch(branch, false);
+    }
+
+    _matchingBranch (args, opcode) {
+        const count = ifConditionCount(args.mutation);
+        for (let index = 1; index <= count; index++) {
+            if (Cast.toBoolean(args[ifConditionName(index)])) {
+                return ifBranchNumber(index);
+            }
         }
+        return ifHasElse(opcode, args.mutation) ? 2 : 0;
     }
 
     stop (args, util) {

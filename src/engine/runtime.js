@@ -24,6 +24,8 @@ const fetchWithTimeout = require('../util/fetch-with-timeout');
 const platform = require('./tw-platform.js');
 const safeStringify = require('../util/tw-safe-stringify.js');
 const MonitorState = require('./tw-monitor-state.js');
+const Sampler = require('./tw-sampler.js');
+const GandiScenes = require('./gandi-scenes');
 
 // Virtual I/O devices.
 const Clock = require('../io/clock');
@@ -38,6 +40,7 @@ const StringUtil = require('../util/string-util');
 const uid = require('../util/uid');
 
 const defaultBlockPackages = {
+    scratch3_assets: require('../blocks/scratch3_assets'),
     scratch3_control: require('../blocks/scratch3_control'),
     scratch3_event: require('../blocks/scratch3_event'),
     scratch3_looks: require('../blocks/scratch3_looks'),
@@ -344,6 +347,15 @@ class Runtime extends EventEmitter {
          */
         this.currentStepTime = 1000 / 30;
 
+        // SKY: Gandi3 delta-time 兼容（docs: delta-time）
+        // deltaTime / measuredFramerate 供积木与扩展直接读取。
+        this.deltaTime = 1 / 30;
+        this.measuredFramerate = 30;
+        this._deltaTimeNeedsReset = true;
+        this._deltaTimeLastRoundTime = null;
+        this._measuredFramerateLastStepTime = null;
+        this._measuredFrameIntervals = [];
+
         // Set an intial value for this.currentMSecs
         this.updateCurrentMSecs();
 
@@ -379,10 +391,18 @@ class Runtime extends EventEmitter {
 
         /**
          * A runtime profiler that records timed events for later playback to
-         * diagnose Scratch performance.
+         * diagnose Scratch performance. This uses an instrumentation approach
+         * and gathers limited data. The sampler is more useful for analyzing
+         * performance on a per-block basis.
          * @type {Profiler}
          */
         this.profiler = null;
+
+        /**
+         * Sampling profiler.
+         * @type {Sampler}
+         */
+        this.sampler = new Sampler(this);
 
         this.cloudOptions = {
             limit: 10
@@ -447,6 +467,9 @@ class Runtime extends EventEmitter {
         this.resetRunId();
 
         this._stageTarget = null;
+
+        // SKY: Gandi3 多场景兼容（当前场景 target 挂在 runtime.targets，其余场景休眠保存）
+        this.gandiScenes = new GandiScenes(this);
 
         this.addonBlocks = {};
 
@@ -1061,7 +1084,10 @@ class Runtime extends EventEmitter {
             name: maybeFormatMessage(extensionInfo.name),
             showStatusButton: extensionInfo.showStatusButton,
             blockIconURI: extensionInfo.blockIconURI,
-            menuIconURI: extensionInfo.menuIconURI
+            menuIconURI: extensionInfo.menuIconURI,
+            // SKY: 分类的可见条件。目前只支持 '3d'：仅当项目处于 3D 场景时
+            // 才在积木栏列出该分类，2D 项目的积木栏与原生 Scratch 完全一致。
+            requires: extensionInfo.requires
         };
 
         if (extensionInfo.color1) {
@@ -1715,7 +1741,7 @@ class Runtime extends EventEmitter {
      * @property {string} xml - the XML text for this category, starting with `<category>` and ending with `</category>`
      */
     getBlocksXML (target) {
-        return this._blockInfo.map(categoryInfo => {
+        return this._blockInfo.filter(categoryInfo => this._isCategoryVisible(categoryInfo, target)).map(categoryInfo => {
             const {name, color1, color2} = categoryInfo;
             // Filter out blocks that aren't supposed to be shown on this target, as determined by the block info's
             // `hideFromPalette` and `filter` properties.
@@ -1763,6 +1789,46 @@ class Runtime extends EventEmitter {
                 xml
             };
         });
+    }
+
+    /**
+     * 判断某个扩展分类是否应该在当前项目的积木栏中出现。
+     * @param {object} categoryInfo - 分类信息（来自扩展 getInfo）
+     * @param {?Target} [target] - 当前编辑目标
+     * @returns {boolean} 是否显示
+     * @private
+     */
+    _isCategoryVisible (categoryInfo, target) {
+        // requires: '3d' —— 3D 专属积木只属于 3D 项目：
+        // 1) 项目本身是 3D（runtime.sky3d 存在，由顶层 sky3d 字段决定）；
+        // 2) 或者当前角色里真的存在这类积木（老项目/混用项目），避免积木在编辑器里“消失”。
+        // 纯 2D 项目两个条件都不成立，积木栏与原生 Scratch 完全一致。
+        if (categoryInfo.requires === '3d') {
+            if (this.sky3d) return true;
+            return this._targetUsesExtension(target, 'sky3d');
+        }
+        // requires: 'onDemand' —— 只有工程里真的用了该扩展的积木才显示分类，
+        // 避免「OE 兼容」这类兜底分类污染普通工程的积木栏。
+        if (categoryInfo.requires === 'onDemand') {
+            return this._targetUsesExtension(target, categoryInfo.id);
+        }
+        return true;
+    }
+
+    /**
+     * 当前目标里是否含有某个扩展的积木（只扫一遍 opcode，按需调用）。
+     * @param {?Target} target - 编辑目标
+     * @param {string} extensionId - 扩展 ID，对应 opcode 前缀
+     * @returns {boolean} 是否含有
+     * @private
+     */
+    _targetUsesExtension (target, extensionId) {
+        if (!target || !target.blocks || !target.blocks._blocks) return false;
+        const prefix = `${extensionId}_`;
+        const blocks = target.blocks._blocks;
+        return Object.keys(blocks).some(id => (
+            typeof blocks[id].opcode === 'string' && blocks[id].opcode.indexOf(prefix) === 0
+        ));
     }
 
     /**
@@ -2289,6 +2355,7 @@ class Runtime extends EventEmitter {
         });
 
         this.targets.map(this.disposeTarget, this);
+        if (this.gandiScenes) this.gandiScenes.dispose();
         this.extensionStorage = {};
         // tw: explicitly emit a MONITORS_UPDATE instead of relying on implicit behavior of _step()
         if (!this._monitorState.empty()) {
@@ -2447,6 +2514,7 @@ class Runtime extends EventEmitter {
         this.stopAll();
         this.emit(Runtime.PROJECT_START);
         this.updateCurrentMSecs();
+        this.resetDeltaTime();
         this.ioDevices.clock.resetProjectTimer();
         this.targets.forEach(target => target.clearEdgeActivatedValues());
         // Inform all targets of the green flag.
@@ -2484,6 +2552,7 @@ class Runtime extends EventEmitter {
         this.threadMap.clear();
 
         this.resetRunId();
+        this.resetDeltaTime();
     }
 
     _renderInterpolatedPositions () {
@@ -2495,7 +2564,9 @@ class Runtime extends EventEmitter {
         interpolate.interpolate(this, progressInFrame);
 
         if (this.renderer) {
+            if (this.sampler.enableBasic) this.sampler.pc[0] = Sampler.RENDERER;
             this.renderer.draw();
+            if (this.sampler.enableBasic) this.sampler.pc[0] = Sampler.IDLE;
         }
     }
 
@@ -2513,6 +2584,11 @@ class Runtime extends EventEmitter {
      * inactive threads after each iteration.
      */
     _step () {
+        if (this.sampler.enableBasic) this.sampler.pc[0] = Sampler.RUNTIME;
+
+        // SKY: 实测帧率按真实帧间隔滚动统计，供 Gandi3「实际帧率」积木读取。
+        this.updateMeasuredFramerate();
+
         if (this.interpolationEnabled) {
             interpolate.setupInitialState(this);
         }
@@ -2571,7 +2647,9 @@ class Runtime extends EventEmitter {
             // Checking for the animation frame loop is more reliable than using
             // interpolationEnabled in some edge cases
             if (!document.hidden && !this.frameLoop._interpolationAnimation) {
+                if (this.sampler.enableBasic) this.sampler.pc[0] = Sampler.RENDERER;
                 this.renderer.draw();
+                if (this.sampler.enableBasic) this.sampler.pc[0] = Sampler.RUNTIME;
             }
             if (this.profiler !== null) {
                 this.profiler.stop();
@@ -2596,6 +2674,8 @@ class Runtime extends EventEmitter {
         if (this.interpolationEnabled) {
             this._lastStepTime = Date.now();
         }
+
+        if (this.sampler.enableBasic) this.sampler.pc[0] = Sampler.IDLE;
     }
 
     /**
@@ -2665,6 +2745,7 @@ class Runtime extends EventEmitter {
         // Note that 0 is a special value which means "matching device screen refresh rate"
         if (framerate < 0) framerate = 1;
         this.frameLoop.setFramerate(framerate);
+        this.resetDeltaTime();
         this.emit(Runtime.FRAMERATE_CHANGED, framerate);
     }
 
@@ -2775,6 +2856,7 @@ class Runtime extends EventEmitter {
      * @param {string} options.procedureCode The ID of the block
      * @param {function} options.callback The callback, called with (args, BlockUtility). May return a promise.
      * @param {string[]} [options.arguments] Names of the arguments accepted. Optional if no arguments.
+     * @param {string[]} [options.argumentDefaults] Default values of the arguments.
      * @param {boolean} [options.hidden] True to not include this block in the block palette
      * @param {1|2} [options.return] 1 for round reporter, 2 for boolean reported, leave empty for statement.
      */
@@ -2784,7 +2866,10 @@ class Runtime extends EventEmitter {
         const argumentNames = options.arguments || [];
         const names = argumentNames;
         const ids = argumentNames.map((_, i) => `arg${i}`);
-        const defaults = argumentNames.map(() => '');
+        const argumentDefaults = options.argumentDefaults || [];
+        const defaults = argumentNames.map((_, i) => (
+            typeof argumentDefaults[i] === 'undefined' ? '' : `${argumentDefaults[i]}`
+        ));
         this.addonBlocks[procedureCode] = {
             namesIdsDefaults: [names, ids, defaults],
             ...options
@@ -2813,6 +2898,18 @@ class Runtime extends EventEmitter {
                 };
                 this._blockInfo.unshift(blockInfo);
             }
+
+            const argumentTypes = procedureCode.match(/%[nbs]/g) || [];
+            const shadows = argumentTypes.map((type, i) => {
+                if (defaults[i] === '' || (type !== '%s' && type !== '%n')) {
+                    return '';
+                }
+                const shadowType = type === '%n' ? 'math_number' : 'text';
+                const fieldName = type === '%n' ? 'NUM' : 'TEXT';
+                return `<value name="${xmlEscape(ids[i])}"><shadow type="${shadowType}">` +
+                    `<field name="${fieldName}">${xmlEscape(defaults[i])}</field></shadow></value>`;
+            }).join('');
+
             blockInfo.blocks.push({
                 info: {},
                 xml:
@@ -2822,7 +2919,7 @@ class Runtime extends EventEmitter {
                     ` argumentids="${xmlEscape(JSON.stringify(ids))}"` +
                     ` argumentdefaults="${xmlEscape(JSON.stringify(defaults))}"` +
                     `${options.return ? ` return="${xmlEscape(options.return.toString())}"` : ''}` +
-                    '></mutation></block>'
+                    `></mutation>${shadows}</block>`
             });
         }
 
@@ -3339,7 +3436,7 @@ class Runtime extends EventEmitter {
         const varType = (typeof optVarType === 'string') ? optVarType : Variable.SCALAR_TYPE;
         const allVariableNames = this.getAllVarNamesOfType(varType);
         const newName = StringUtil.unusedName(variableName, allVariableNames);
-        const variable = new Variable(optVarId || uid(), newName, varType);
+        const variable = Variable.create(optVarId || uid(), newName, varType);
         const stage = this.getTargetForStage();
         stage.variables[variable.id] = variable;
         return variable;
@@ -3384,6 +3481,7 @@ class Runtime extends EventEmitter {
         // Do not start if we are already running
         if (this.frameLoop.running) return;
         this.frameLoop.start();
+        this.resetDeltaTime();
         this.emit(Runtime.RUNTIME_STARTED);
     }
 
@@ -3431,6 +3529,90 @@ class Runtime extends EventEmitter {
      */
     updateCurrentMSecs () {
         this.currentMSecs = Date.now();
+    }
+
+    /**
+     * SKY: Monotonic clock used by Gandi3 delta-time compatibility.
+     * @return {number} Milliseconds
+     */
+    getDeltaTimeClock () {
+        if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+            return performance.now();
+        }
+        return Date.now();
+    }
+
+    /**
+     * SKY: Target framerate derived from the current step duration.
+     * @return {number} Frames per second
+     */
+    getTargetFramerate () {
+        if (this.currentStepTime > 0) {
+            return 1000 / this.currentStepTime;
+        }
+        return 60;
+    }
+
+    /**
+     * SKY: Reset Gandi3 frame timing after green flag, stop, pause or framerate changes.
+     * The first round after the reset uses 1 / target framerate.
+     */
+    resetDeltaTime () {
+        const targetFramerate = this.getTargetFramerate();
+        this.deltaTime = 1 / targetFramerate;
+        this.measuredFramerate = targetFramerate;
+        this._deltaTimeNeedsReset = true;
+        this._deltaTimeLastRoundTime = null;
+        this._measuredFramerateLastStepTime = null;
+        this._measuredFrameIntervals = [];
+    }
+
+    /**
+     * SKY: Update deltaTime once per scheduler round, matching Gandi3's round-based dt.
+     */
+    updateDeltaTimeForRound () {
+        const now = this.getDeltaTimeClock();
+        let elapsed;
+        if (this._deltaTimeNeedsReset || this._deltaTimeLastRoundTime === null) {
+            this._deltaTimeNeedsReset = false;
+            elapsed = 1 / this.getTargetFramerate();
+        } else {
+            elapsed = (now - this._deltaTimeLastRoundTime) / 1000;
+        }
+        this._deltaTimeLastRoundTime = now;
+        if (!Number.isFinite(elapsed) || elapsed < 0) elapsed = 0;
+        this.deltaTime = Math.min(0.1, elapsed);
+    }
+
+    /**
+     * SKY: Update measuredFramerate from a rolling one-second window of frame intervals.
+     */
+    updateMeasuredFramerate () {
+        const now = this.getDeltaTimeClock();
+        if (this._measuredFramerateLastStepTime === null) {
+            this._measuredFramerateLastStepTime = now;
+            return;
+        }
+        const interval = now - this._measuredFramerateLastStepTime;
+        this._measuredFramerateLastStepTime = now;
+        if (!(interval > 0)) return;
+
+        const samples = this._measuredFrameIntervals;
+        samples.push({
+            time: now,
+            interval: Math.min(interval, 1000)
+        });
+        const cutoff = now - 1000;
+        while (samples.length > 0 && samples[0].time < cutoff) {
+            samples.shift();
+        }
+        let total = 0;
+        for (let index = 0; index < samples.length; index++) {
+            total += samples[index].interval;
+        }
+        if (total > 0) {
+            this.measuredFramerate = 1000 * samples.length / total;
+        }
     }
 
     updatePrivacy () {

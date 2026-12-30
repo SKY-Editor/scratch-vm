@@ -4,6 +4,7 @@ const maybeFormatMessage = require('../util/maybe-format-message');
 
 const BlockType = require('./block-type');
 const SecurityManager = require('./tw-security-manager');
+const gandiExtensionService = require('./tw-gandi-extension-service');
 
 // These extensions are currently built into the VM repository but should not be loaded at startup.
 // TODO: move these out into a separate repository?
@@ -26,7 +27,19 @@ const defaultBuiltinExtensions = {
     boost: () => require('../extensions/scratch3_boost'),
     gdxfor: () => require('../extensions/scratch3_gdx_for'),
     // tw: core extension
-    tw: () => require('../extensions/tw')
+    tw: () => require('../extensions/tw'),
+    // SKY: 3D 空间扩展（测试阶段），项目里带 sky3d 字段时自动加载
+    sky3d: () => require('../extensions/sky3d'),
+    // SKY: OE（ObcEditor）兼容扩展，只在工程里出现 oecompat_* 积木时显示
+    oecompat: () => require('../extensions/oecompat'),
+    // SKY: OE 通用积木（数据驱动，覆盖 OE 全部 400+ 积木的加载）
+    oespec: () => require('../extensions/oespec'),
+    // SKY: Gandi3「场景」扩展（多场景项目加载 / 保存 / 场景下拉）
+    gandiScene: () => require('../extensions/gandi_scene'),
+    // SKY: Gandi3 可展开积木的影子参数占位扩展（加载兼容）
+    ccw: () => require('../extensions/ccw'),
+    // SKY R74: TurboWarp 官方「注释积木」扩展（LilyMakesThings / Comment Blocks）
+    lmscomments: () => require('../extensions/scratch3_lmscomments')
 };
 
 /**
@@ -127,6 +140,9 @@ class ExtensionManager {
 
         this.builtinExtensions = Object.assign({}, defaultBuiltinExtensions);
 
+        // SKY Editor：Gandi 官方扩展懒加载队列（扩展初始化会临时设置全局 Scratch，必须串行）
+        this._gandiLoadQueue = Promise.resolve();
+
         dispatch.setService('extensions', createExtensionService(this)).catch(e => {
             log.error(`ExtensionManager was unable to register extension service: ${JSON.stringify(e)}`);
         });
@@ -213,6 +229,18 @@ class ExtensionManager {
         }
 
         if (!this._isValidExtensionURL(extensionURL)) {
+            // SKY Editor：非 URL 的扩展 ID 先查 Gandi 官方扩展库（含原本不支持的自定义 ID 样式）
+            if (typeof extensionURL === 'string' && extensionURL) {
+                let gandiEntry = null;
+                try {
+                    gandiEntry = await gandiExtensionService.getExtensionInfo(extensionURL);
+                } catch (error) {
+                    log.warn(`Gandi extension service unavailable while resolving ${extensionURL}:`, error);
+                }
+                if (gandiEntry) {
+                    return this.loadGandiExtension(extensionURL);
+                }
+            }
             throw new Error(`Invalid extension URL: ${extensionURL}`);
         }
 
@@ -257,6 +285,53 @@ class ExtensionManager {
             this.pendingExtensions.push({extensionURL: rewritten, resolve, reject});
             dispatch.addWorker(new ExtensionWorker());
         }).catch(error => this._failedLoadingExtensionScript(error));
+    }
+
+    /**
+     * SKY Editor：获取 Gandi 官方扩展库的卡片列表（供扩展库界面使用）。
+     * @returns {Promise<Array<object>>}
+     */
+    getGandiExtensionCatalog () {
+        return gandiExtensionService.getCatalog();
+    }
+
+    /**
+     * SKY Editor：加载 Gandi 官方扩展服务中的一个扩展。
+     * 初始化会临时设置全局 Scratch，所以所有 Gandi 扩展串行加载。
+     * @param {string} extensionId
+     * @returns {Promise<string>} 实际注册进运行时的扩展 ID（用于切换到该积木分类）
+     */
+    loadGandiExtension (extensionId) {
+        if (this.isExtensionLoaded(extensionId)) {
+            return Promise.resolve(extensionId);
+        }
+        const run = async () => {
+            if (this.isExtensionLoaded(extensionId)) return extensionId;
+            const extensionObjects = await gandiExtensionService.loadExtension(this.vm, extensionId);
+            let actualId = extensionId;
+            for (const extensionObject of extensionObjects) {
+                const extensionInfo = extensionObject.getInfo ? extensionObject.getInfo() : null;
+                if (!extensionInfo || !extensionInfo.id) continue;
+                const serviceName = this._registerInternalExtension(extensionObject);
+                // 以请求时使用的 ID 作为 _loadedExtensions 的键，保证库卡片「已安装」判断与存档回读一致
+                this._loadedExtensions.set(extensionId, serviceName);
+                if (extensionInfo.id !== extensionId) {
+                    this._loadedExtensions.set(extensionInfo.id, serviceName);
+                }
+                if (typeof this.runtime.compilerRegisterExtension === 'function') {
+                    this.runtime.compilerRegisterExtension(extensionInfo.id, extensionObject);
+                }
+                actualId = extensionInfo.id;
+                break;
+            }
+            if (this.vm && typeof this.vm.emitWorkspaceUpdate === 'function') {
+                this.vm.emitWorkspaceUpdate();
+            }
+            return actualId;
+        };
+        const result = this._gandiLoadQueue.then(run, run);
+        this._gandiLoadQueue = result.catch(() => {});
+        return result;
     }
 
     /**
@@ -398,7 +473,8 @@ class ExtensionManager {
      */
     _prepareExtensionInfo (serviceName, extensionInfo) {
         extensionInfo = Object.assign({}, extensionInfo);
-        if (!/^[a-z0-9]+$/i.test(extensionInfo.id)) {
+        // SKY Editor：与 Gandi3 运行时保持一致，允许扩展 ID 含点/连字符（如 YUEN.SimpleUtils、Cappu.panel）
+        if (!/^[a-z0-9_.-]+$/i.test(extensionInfo.id)) {
             throw new Error('Invalid extension id');
         }
         extensionInfo.name = extensionInfo.name || extensionInfo.id;
@@ -592,8 +668,14 @@ class ExtensionManager {
 
     getExtensionURLs () {
         const extensionURLs = {};
+        const defaultExtensionURLs = require('./tw-default-extension-urls');
         for (const [extensionId, serviceName] of this._loadedExtensions.entries()) {
             if (Object.prototype.hasOwnProperty.call(this.builtinExtensions, extensionId)) {
+                // SKY R74: 内置实现的 lmscomments 也要保留官方 URL，导出的 sb3 才能被
+                // TurboWarp / RemixWarp 等其它编辑器直接识别并加载。
+                if (Object.prototype.hasOwnProperty.call(defaultExtensionURLs, extensionId)) {
+                    extensionURLs[extensionId] = defaultExtensionURLs[extensionId];
+                }
                 continue;
             }
 

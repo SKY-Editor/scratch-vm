@@ -115,12 +115,16 @@ const compress = projectData => {
     }
 
     pool.generateNewIds();
+    const blockIdMaps = [];
     for (const target of projectData.targets) {
         const newBlocks = {};
         const newComments = {};
+        const idMap = new Map();
         for (const blockId of Object.keys(target.blocks)) {
             const block = target.blocks[blockId];
-            newBlocks[pool.getNewId(blockId)] = block;
+            const newId = pool.getNewId(blockId);
+            idMap.set(blockId, newId);
+            newBlocks[newId] = block;
             if (Array.isArray(block)) {
                 // Compressed native
                 continue;
@@ -154,7 +158,10 @@ const compress = projectData => {
 
         target.blocks = newBlocks;
         target.comments = newComments;
+        blockIdMaps.push(idMap);
     }
+    // SKY: 返回每个对象的旧积木 ID -> 压缩后积木 ID 映射，供 frames / gandi.codeFiles.assign 同步改写。
+    return blockIdMaps;
 };
 
 module.exports = compress;

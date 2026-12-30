@@ -8,6 +8,11 @@ const BlocksRuntimeCache = require('./blocks-runtime-cache');
 const log = require('../util/log');
 const Variable = require('./variable');
 const getMonitorIdForBlockWithArgs = require('../util/get-monitor-id');
+const {
+    isStaleInput,
+    isStaleField,
+    isOperatorField
+} = require('../util/gandi-extensible');
 
 /**
  * @fileoverview
@@ -645,6 +650,10 @@ class Blocks {
         if (Object.prototype.hasOwnProperty.call(this._blocks, block.id)) {
             return;
         }
+        // No prototype pollution.
+        if (block.id === '__proto__') {
+            return;
+        }
         // Create new block.
         this._blocks[block.id] = block;
         // Push block id to scripts array.
@@ -683,7 +692,25 @@ class Blocks {
 
 
             // Update block value
-            if (!block.fields[args.name]) return;
+            if (!block.fields[args.name]) {
+                // Gandi variadic operator dropdown fields (OP1, OP2, ...) are
+                // created by a mutation event in the editor before their field
+                // change events arrive. Add them on demand.
+                if (!isOperatorField(block, args.name) ||
+                    args.value === undefined || args.value === null) {
+                    return;
+                }
+                block.fields[args.name] = {
+                    name: args.name,
+                    value: args.value
+                };
+                break;
+            }
+            if (isOperatorField(block, args.name) &&
+                (args.value === undefined || args.value === null)) {
+                delete block.fields[args.name];
+                break;
+            }
             if (args.name === 'VARIABLE' || args.name === 'LIST' ||
                 args.name === 'BROADCAST_OPTION') {
                 // Get variable name using the id in args.value.
@@ -717,9 +744,33 @@ class Blocks {
                 }
             }
             break;
-        case 'mutation':
-            block.mutation = mutationAdapter(args.value);
+        case 'mutation': {
+            let nextMutation = null;
+            if (typeof args.value === 'string') {
+                try {
+                    nextMutation = mutationAdapter(args.value);
+                } catch (err) {
+                    nextMutation = null;
+                }
+            } else if (args.value && typeof args.value === 'object') {
+                nextMutation = args.value;
+            }
+            if (nextMutation) {
+                const nonEmptyKeys = Object.keys(nextMutation).filter(key => (
+                    key !== 'tagName' && key !== 'children' &&
+                    nextMutation[key] !== undefined && nextMutation[key] !== null
+                ));
+                if (nonEmptyKeys.length > 0) {
+                    block.mutation = nextMutation;
+                } else {
+                    delete block.mutation;
+                }
+            } else {
+                delete block.mutation;
+            }
+            this._pruneExtensibleBlock(block);
             break;
+        }
         case 'checkbox': {
             // A checkbox usually has a one to one correspondence with the monitor
             // block but in the case of monitored reporters that have arguments,
@@ -820,11 +871,12 @@ class Blocks {
         // Remove from any old parent.
         if (typeof e.oldParent !== 'undefined') {
             const oldParent = this._blocks[e.oldParent];
-            if (typeof e.oldInput !== 'undefined' &&
-                oldParent.inputs[e.oldInput].block === e.id) {
+            if (typeof e.oldInput !== 'undefined' && oldParent && oldParent.inputs &&
+                Object.prototype.hasOwnProperty.call(oldParent.inputs, e.oldInput) &&
+                oldParent.inputs[e.oldInput] && oldParent.inputs[e.oldInput].block === e.id) {
                 // This block was connected to the old parent's input.
                 oldParent.inputs[e.oldInput].block = null;
-            } else if (oldParent.next === e.id) {
+            } else if (oldParent && oldParent.next === e.id) {
                 // This block was connected to the old parent's next connection.
                 oldParent.next = null;
             }
@@ -836,18 +888,41 @@ class Blocks {
         if (typeof e.newParent === 'undefined') {
             this._addScript(e.id);
         } else {
+            const newParent = this._blocks[e.newParent];
+            if (!newParent) {
+                this._blocks[e.id].parent = null;
+                this._addScript(e.id);
+                this.resetCache();
+                if (didChange) this.emitProjectChanged();
+                return;
+            }
+            // Late move events can arrive after a mutation event has already
+            // removed the target input (e.g. shrinking a Gandi variadic block
+            // or if-chain). Never resurrect stale inputs for them.
+            if (typeof e.newInput !== 'undefined' && isStaleInput(newParent, e.newInput)) {
+                this._deleteScript(e.id);
+                this._blocks[e.id].parent = null;
+                if (this._blocks[e.id].shadow) {
+                    this.deleteBlock(e.id);
+                    return;
+                }
+                this._addScript(e.id);
+                this.resetCache();
+                if (didChange) this.emitProjectChanged();
+                return;
+            }
             // Remove script, if one exists.
             this._deleteScript(e.id);
             // Otherwise, try to connect it in its new place.
             if (typeof e.newInput === 'undefined') {
                 // Moved to the new parent's next connection.
-                this._blocks[e.newParent].next = e.id;
+                newParent.next = e.id;
             } else {
                 // Moved to the new parent's input.
                 // Don't obscure the shadow block.
                 let oldShadow = null;
-                if (Object.prototype.hasOwnProperty.call(this._blocks[e.newParent].inputs, e.newInput)) {
-                    oldShadow = this._blocks[e.newParent].inputs[e.newInput].shadow;
+                if (Object.prototype.hasOwnProperty.call(newParent.inputs, e.newInput)) {
+                    oldShadow = newParent.inputs[e.newInput].shadow;
                 }
 
                 // If the block being attached is itself a shadow, make sure to set
@@ -855,7 +930,7 @@ class Blocks {
                 // inputs to a custom procedure.
                 if (this._blocks[e.id].shadow) oldShadow = e.id;
 
-                this._blocks[e.newParent].inputs[e.newInput] = {
+                newParent.inputs[e.newInput] = {
                     name: e.newInput,
                     block: e.id,
                     shadow: oldShadow
@@ -867,6 +942,38 @@ class Blocks {
         this.resetCache();
 
         if (didChange) this.emitProjectChanged();
+    }
+
+    /**
+     * Remove inputs/fields that became stale after a mutation change on a Gandi
+     * variadic block / multi-branch if block. Non-shadow children are left for
+     * the editor's own unplug move events; obscured shadow blocks are deleted.
+     * @param {object} block The mutated VM block record.
+     * @private
+     */
+    _pruneExtensibleBlock (block) {
+        if (!block) return;
+        if (block.inputs) {
+            for (const inputName of Object.keys(block.inputs)) {
+                if (!isStaleInput(block, inputName)) continue;
+                const descriptor = block.inputs[inputName];
+                if (descriptor) {
+                    const shadowId = descriptor.shadow || descriptor.block;
+                    const shadowBlock = shadowId && this._blocks[shadowId];
+                    if (shadowBlock && shadowBlock.shadow) {
+                        this.deleteBlock(shadowId);
+                    }
+                }
+                delete block.inputs[inputName];
+            }
+        }
+        if (block.fields) {
+            for (const fieldName of Object.keys(block.fields)) {
+                if (isStaleField(block, fieldName)) {
+                    delete block.fields[fieldName];
+                }
+            }
+        }
     }
 
 

@@ -8,6 +8,11 @@
 // Please keep these lists alphabetical.
 
 const stacked = [
+    'assets_delete',
+    'assets_load',
+    'assets_set',
+    'assets_unload',
+    'assets_unloadall',
     'looks_changestretchby',
     'looks_hideallsprites',
     'looks_sayforsecs',
@@ -18,6 +23,7 @@ const stacked = [
     'motion_glidesecstoxy',
     'motion_glideto',
     'motion_goto',
+    'motion_movegrids',
     'motion_pointtowards',
     'motion_scroll_right',
     'motion_scroll_up',
@@ -34,11 +40,32 @@ const stacked = [
 ];
 
 const inputs = [
+    'assets_allnames',
+    'assets_byte',
+    'assets_check',
+    'assets_get',
+    'assets_infolder',
     'motion_xscroll',
     'motion_yscroll',
+    'operator_change_case',
+    'operator_clamp',
+    'operator_index_of',
+    'operator_letters_of',
+    'operator_max',
+    'operator_min',
+    'operator_newline',
+    'operator_pi',
+    'operator_power',
+    'operator_repeat',
+    'operator_replace',
+    'operator_strictequals',
+    'operator_trim',
+    'sensing_deltatime',
+    'sensing_framerate',
     'sensing_loud',
     'sensing_loudness',
     'sensing_online',
+    'sensing_persecond',
     'sensing_userid',
     'sound_volume'
 ];

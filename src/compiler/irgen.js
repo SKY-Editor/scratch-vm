@@ -15,6 +15,17 @@ const {
     IntermediateRepresentation
 } = require('./intermediate');
 const oldCompilerCompatiblity = require('./old-compiler-compatibility.js');
+const {
+    ARITH_OPCODE,
+    COMPARE_OPCODE,
+    LOGIC_OPCODE,
+    variadicCount,
+    joinInputCount,
+    ifConditionCount,
+    ifConditionName,
+    ifBranchName,
+    ifHasElse
+} = require('../util/gandi-extensible');
 
 /**
  * @fileoverview Generate intermediate representations from Scratch blocks.
@@ -111,7 +122,6 @@ class ScriptTreeGenerator {
         this.script.procedureVariant = procedureVariant;
         this.script.procedureCode = procedureCode;
         this.script.isProcedure = true;
-        this.script.yields = false;
 
         const paramNamesIdsAndDefaults = this.blocks.getProcedureParamNamesIdsAndDefaults(procedureCode);
         if (paramNamesIdsAndDefaults === null) {
@@ -225,7 +235,7 @@ class ScriptTreeGenerator {
         case 'text':
             return this.createConstantInput(block.fields.TEXT.value, preserveStrings);
         case 'argument_reporter_string_number': {
-            const name = block.fields.VALUE.value;
+            const name = String(block.fields.VALUE.value);
             // lastIndexOf because multiple parameters with the same name will use the value of the last definition
             const index = this.script.arguments.lastIndexOf(name);
             if (index === -1) {
@@ -241,7 +251,7 @@ class ScriptTreeGenerator {
         }
         case 'argument_reporter_boolean': {
             // see argument_reporter_string_number above
-            const name = block.fields.VALUE.value;
+            const name = String(block.fields.VALUE.value);
             const index = this.script.arguments.lastIndexOf(name);
             if (index === -1) {
                 if (name.toLowerCase() === 'is compiled?' || name.toLowerCase() === 'is turbowarp?') {
@@ -338,11 +348,135 @@ class ScriptTreeGenerator {
                 left: this.descendInputOfBlock(block, 'OPERAND1'),
                 right: this.descendInputOfBlock(block, 'OPERAND2')
             });
-        case 'operator_join':
-            return new IntermediateInput(InputOpcode.OP_JOIN, InputType.STRING, {
-                left: this.descendInputOfBlock(block, 'STRING1').toType(InputType.STRING),
-                right: this.descendInputOfBlock(block, 'STRING2').toType(InputType.STRING)
-            });
+        case 'operator_join': {
+            const count = joinInputCount(block.mutation);
+            let result = this.descendInputOfBlock(block, 'STRING1').toType(InputType.STRING);
+            for (let index = 2; index <= count; index++) {
+                result = new IntermediateInput(InputOpcode.OP_JOIN, InputType.STRING, {
+                    left: result,
+                    right: this.descendInputOfBlock(block, `STRING${index}`).toType(InputType.STRING)
+                });
+            }
+            return result;
+        }
+        case ARITH_OPCODE: {
+            const count = variadicCount(ARITH_OPCODE, block.mutation);
+            let result = this.descendInputOfBlock(block, 'NUM1').toType(InputType.NUMBER);
+            for (let index = 1; index <= count - 1; index++) {
+                const field = block.fields && block.fields[`OP${index}`];
+                const operator = field ? field.value : '+';
+                const right = this.descendInputOfBlock(block, `NUM${index + 1}`).toType(InputType.NUMBER);
+                switch (operator) {
+                case '-':
+                    result = new IntermediateInput(InputOpcode.OP_SUBTRACT, InputType.NUMBER_OR_NAN, {
+                        left: result,
+                        right
+                    });
+                    break;
+                case '*':
+                    result = new IntermediateInput(InputOpcode.OP_MULTIPLY, InputType.NUMBER_OR_NAN, {
+                        left: result,
+                        right
+                    });
+                    break;
+                case '/':
+                    result = new IntermediateInput(InputOpcode.OP_DIVIDE, InputType.NUMBER_OR_NAN, {
+                        left: result,
+                        right
+                    });
+                    break;
+                case '^':
+                    result = new IntermediateInput(InputOpcode.COMPATIBILITY_LAYER, InputType.NUMBER_OR_NAN, {
+                        opcode: 'operator_power',
+                        id: `${block.id || 'gandi'}:power:${index}`,
+                        inputs: {NUM1: result, NUM2: right},
+                        fields: {}
+                    }, true);
+                    break;
+                case '+':
+                default:
+                    result = new IntermediateInput(InputOpcode.OP_ADD, InputType.NUMBER_OR_NAN, {
+                        left: result,
+                        right
+                    });
+                    break;
+                }
+            }
+            return result;
+        }
+        case COMPARE_OPCODE: {
+            const count = variadicCount(COMPARE_OPCODE, block.mutation);
+            const slots = [];
+            for (let index = 1; index <= count; index++) {
+                slots.push(this.descendInputOfBlock(block, `OPERAND${index}`));
+            }
+            let result = null;
+            for (let index = 1; index <= count - 1; index++) {
+                const field = block.fields && block.fields[`OP${index}`];
+                const operator = field ? field.value : '>';
+                const left = slots[index - 1];
+                const right = slots[index];
+                let comparison;
+                if (operator === '≡') {
+                    comparison = new IntermediateInput(InputOpcode.COMPATIBILITY_LAYER, InputType.BOOLEAN, {
+                        opcode: 'operator_strictequals',
+                        id: `${block.id || 'gandi'}:strict:${index}`,
+                        inputs: {OPERAND1: left, OPERAND2: right},
+                        fields: {}
+                    }, true);
+                } else {
+                    let base;
+                    let negate = false;
+                    switch (operator) {
+                    case '<':
+                        base = new IntermediateInput(InputOpcode.OP_LESS, InputType.BOOLEAN, {left, right});
+                        break;
+                    case '=':
+                        base = new IntermediateInput(InputOpcode.OP_EQUALS, InputType.BOOLEAN, {left, right});
+                        break;
+                    case '≥':
+                        base = new IntermediateInput(InputOpcode.OP_LESS, InputType.BOOLEAN, {left, right});
+                        negate = true;
+                        break;
+                    case '≤':
+                        base = new IntermediateInput(InputOpcode.OP_GREATER, InputType.BOOLEAN, {left, right});
+                        negate = true;
+                        break;
+                    case '≠':
+                        base = new IntermediateInput(InputOpcode.OP_EQUALS, InputType.BOOLEAN, {left, right});
+                        negate = true;
+                        break;
+                    case '>':
+                    default:
+                        base = new IntermediateInput(InputOpcode.OP_GREATER, InputType.BOOLEAN, {left, right});
+                        break;
+                    }
+                    comparison = negate ? new IntermediateInput(InputOpcode.OP_NOT, InputType.BOOLEAN, {
+                        operand: base
+                    }) : base;
+                }
+                result = result ? new IntermediateInput(InputOpcode.OP_AND, InputType.BOOLEAN, {
+                    left: result,
+                    right: comparison
+                }) : comparison;
+            }
+            return result || this.createConstantInput(false);
+        }
+        case LOGIC_OPCODE: {
+            const count = variadicCount(LOGIC_OPCODE, block.mutation);
+            let result = this.descendInputOfBlock(block, 'OPERAND1').toType(InputType.BOOLEAN);
+            for (let index = 1; index <= count - 1; index++) {
+                const field = block.fields && block.fields[`OP${index}`];
+                const operator = field ? field.value : '&';
+                const right = this.descendInputOfBlock(block, `OPERAND${index + 1}`).toType(InputType.BOOLEAN);
+                result = new IntermediateInput(
+                    operator === '|' ? InputOpcode.OP_OR : InputOpcode.OP_AND,
+                    InputType.BOOLEAN,
+                    {left: result, right}
+                );
+            }
+            return result;
+        }
         case 'operator_length':
             return new IntermediateInput(InputOpcode.OP_LENGTH, InputType.NUMBER_POS_INT | InputType.NUMBER_ZERO, {
                 string: this.descendInputOfBlock(block, 'STRING').toType(InputType.STRING)
@@ -629,7 +763,7 @@ class ScriptTreeGenerator {
                 target: this.descendInputOfBlock(block, 'CLONE_OPTION').toType(InputType.STRING)
             });
         case 'control_delete_this_clone':
-            return new IntermediateStackBlock(StackOpcode.CONTROL_CLONE_DELETE, {}, true);
+            return new IntermediateStackBlock(StackOpcode.CONTROL_CLONE_DELETE);
         case 'control_forever':
             return new IntermediateStackBlock(StackOpcode.CONTROL_WHILE, {
                 condition: this.createConstantInput(true).toType(InputType.BOOLEAN),
@@ -642,17 +776,25 @@ class ScriptTreeGenerator {
                 do: this.descendSubstack(block, 'SUBSTACK')
             }, this.analyzeLoop());
         case 'control_if':
+        case 'control_if_else': {
+            const count = ifConditionCount(block.mutation);
+            const hasElse = ifHasElse(block.opcode, block.mutation);
+            const firstCondition = this.descendInputOfBlock(block, 'CONDITION').toType(InputType.BOOLEAN);
+            const firstBranch = this.descendSubstack(block, 'SUBSTACK');
+            let whenFalse = hasElse ? this.descendSubstack(block, 'SUBSTACK2') : new IntermediateStack();
+            for (let index = count; index >= 2; index--) {
+                whenFalse = new IntermediateStackBlock(StackOpcode.CONTROL_IF_ELSE, {
+                    condition: this.descendInputOfBlock(block, ifConditionName(index)).toType(InputType.BOOLEAN),
+                    whenTrue: this.descendSubstack(block, ifBranchName(index)),
+                    whenFalse
+                });
+            }
             return new IntermediateStackBlock(StackOpcode.CONTROL_IF_ELSE, {
-                condition: this.descendInputOfBlock(block, 'CONDITION').toType(InputType.BOOLEAN),
-                whenTrue: this.descendSubstack(block, 'SUBSTACK'),
-                whenFalse: new IntermediateStack()
+                condition: firstCondition,
+                whenTrue: firstBranch,
+                whenFalse
             });
-        case 'control_if_else':
-            return new IntermediateStackBlock(StackOpcode.CONTROL_IF_ELSE, {
-                condition: this.descendInputOfBlock(block, 'CONDITION').toType(InputType.BOOLEAN),
-                whenTrue: this.descendSubstack(block, 'SUBSTACK'),
-                whenFalse: this.descendSubstack(block, 'SUBSTACK2')
-            });
+        }
         case 'control_repeat':
             return new IntermediateStackBlock(StackOpcode.CONTROL_REPEAT, {
                 times: this.descendInputOfBlock(block, 'TIMES').toType(InputType.NUMBER),
@@ -675,7 +817,7 @@ class ScriptTreeGenerator {
         case 'control_stop': {
             const level = block.fields.STOP_OPTION.value;
             if (level === 'all') {
-                return new IntermediateStackBlock(StackOpcode.CONTROL_STOP_ALL, {}, true);
+                return new IntermediateStackBlock(StackOpcode.CONTROL_STOP_ALL);
             } else if (level === 'other scripts in sprite' || level === 'other scripts in stage') {
                 return new IntermediateStackBlock(StackOpcode.CONTROL_STOP_OTHERS);
             } else if (level === 'this script') {
@@ -1019,6 +1161,8 @@ class ScriptTreeGenerator {
             }
 
             const node = this.descendStackedBlock(block);
+            node.blockId = blockId;
+
             this.script.yields = this.script.yields || node.yields;
             result.blocks.push(node);
 
@@ -1126,9 +1270,10 @@ class ScriptTreeGenerator {
             return null;
         }
         try {
+            const input = this.descendInput(block);
             return new IntermediateStackBlock(StackOpcode.VISUAL_REPORT, {
-                input: this.descendInput(block)
-            });
+                input
+            }, input.yields);
         } catch (e) {
             return null;
         }
@@ -1225,7 +1370,7 @@ class ScriptTreeGenerator {
         }
 
         // Create it locally...
-        const newVariable = new Variable(id, name, type, false);
+        const newVariable = Variable.create(id, name, type, false);
 
         // Intentionally not using newVariable.id so that this matches vanilla Scratch quirks regarding
         // handling of null variable IDs.
@@ -1237,7 +1382,7 @@ class ScriptTreeGenerator {
             // sprite.clones has all instances of this sprite including the original and all clones
             for (const clone of target.sprite.clones) {
                 if (!Object.prototype.hasOwnProperty.call(clone.variables, id)) {
-                    clone.variables[String(id)] = new Variable(id, name, type, false);
+                    clone.variables[String(id)] = Variable.createSibling(newVariable, id, name, type, false);
                 }
             }
         }
@@ -1366,8 +1511,10 @@ class ScriptTreeGenerator {
             // interpreter parity, but the reuslt is ignored.
             const opcodeFunction = this.runtime.getOpcodeFunction(opcode);
             if (opcodeFunction) {
+                const hat = this.descendCompatLayerStack(hatBlock);
+                this.script.yields = this.script.yields || hat.yields;
                 return new IntermediateStack([
-                    this.descendCompatLayerStack(hatBlock),
+                    hat,
                     ...this.walkStack(nextBlock).blocks
                 ]);
             }

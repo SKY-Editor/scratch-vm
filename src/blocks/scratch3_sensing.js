@@ -59,6 +59,10 @@ class Scratch3SensingBlocks {
             sensing_distanceto: this.distanceTo,
             sensing_timer: this.getTimer,
             sensing_resettimer: this.resetTimer,
+            // SKY: Gandi3 delta-time core blocks
+            sensing_deltatime: this.getDeltaTime,
+            sensing_persecond: this.getPerSecond,
+            sensing_framerate: this.getFramerate,
             sensing_of: this.getAttributeOf,
             sensing_mousex: this.getMouseX,
             sensing_mousey: this.getMouseY,
@@ -96,6 +100,12 @@ class Scratch3SensingBlocks {
             },
             sensing_timer: {
                 getId: () => 'timer'
+            },
+            sensing_deltatime: {
+                getId: () => 'deltatime'
+            },
+            sensing_framerate: {
+                getId: () => 'framerate'
             },
             sensing_dayssince2000: {
                 getId: () => 'dayssince2000'
@@ -232,6 +242,21 @@ class Scratch3SensingBlocks {
 
     resetTimer (args, util) {
         util.ioQuery('clock', 'resetProjectTimer');
+    }
+
+    // SKY: Gandi3「帧间隔（秒）」
+    getDeltaTime () {
+        return this.runtime.deltaTime;
+    }
+
+    // SKY: Gandi3「每秒 ?」= ? × 帧间隔
+    getPerSecond (args) {
+        return Cast.toNumber(args.VALUE) * this.runtime.deltaTime;
+    }
+
+    // SKY: Gandi3「实际帧率」保留一位小数
+    getFramerate () {
+        return Math.round(this.runtime.measuredFramerate * 10) / 10;
     }
 
     getMouseX (args, util) {

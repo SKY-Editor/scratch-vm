@@ -17,10 +17,24 @@ const MathUtil = require('../util/math-util');
 const StringUtil = require('../util/string-util');
 const VariableUtil = require('../util/variable-util');
 const compress = require('./tw-compress-sb3');
+const {prepareBlocksForExport, prepareMonitorForExport, restoreMonitorForImport, normalizeGandiImportBlocks} =
+    require('./gandi-compat');
+const {
+    GANDI_CORE_EXTENSION_ID,
+    getGandiCoreExtensionURL,
+    isCoreExtensionOpcode,
+    isKnownCoreExtensionOpcode
+} = require('./gandi-core-extension');
+const {
+    REMIXWARP_CORE_EXTENSION_ID,
+    getRemixWarpCoreExtensionURL,
+    isRemixWarpCoreExtensionOpcode,
+    isKnownRemixWarpCoreExtensionOpcode
+} = require('./remixwarp-core-extension');
 
 const {loadCostume} = require('../import/load-costume.js');
 const {loadSound} = require('../import/load-sound.js');
-const {deserializeCostume, deserializeSound} = require('./deserialize-assets.js');
+const {deserializeCostume, deserializeSound, deserializeTexture} = require('./deserialize-assets.js');
 
 const hasOwnProperty = Object.prototype.hasOwnProperty;
 
@@ -28,6 +42,7 @@ const hasOwnProperty = Object.prototype.hasOwnProperty;
  * @typedef {object} ImportedProject
  * @property {Array.<Target>} targets - the imported Scratch 3.0 target objects.
  * @property {ImportedExtensionsInfo} extensions - the ID of each extension actually used by this project.
+ * @property {number[]} layerOrder the layer order of each target, in the same order as targets.
  */
 
 /**
@@ -45,6 +60,7 @@ const INPUT_DIFF_BLOCK_SHADOW = 3; // obscured shadow
 // Constants used during deserialization of an SB3 file
 const CORE_EXTENSIONS = [
     'argument',
+    'assets',
     'colour',
     'control',
     'data',
@@ -299,25 +315,33 @@ const getExtensionIdForOpcode = function (opcode) {
  * @returns {Record<string, string>|null} extension ID -> URL map, or null if no custom extensions.
  */
 const getExtensionURLsToSave = (extensionIDs, runtime) => {
-    // Extension manager only exists when runtime is wrapped by VirtualMachine
-    if (!runtime.extensionManager) {
-        return null;
-    }
-
-    // We'll save the extensions in the format:
-    // {
-    //   "extensionid": "https://...",
-    //   "otherid": "https://..."
-    // }
-    // Which lets the VM know which URLs correspond to which IDs, which is useful when the project
-    // is being loaded. For example, if the extension is eventually converted to a builtin extension
-    // or if it is already loaded, then it doesn't need to fetch the script again.
-    const extensionURLs = runtime.extensionManager.getExtensionURLs();
     const toSave = {};
     for (const extension of extensionIDs) {
-        const url = extensionURLs[extension];
-        if (typeof url === 'string') {
-            toSave[extension] = url;
+        if (extension === GANDI_CORE_EXTENSION_ID) {
+            // 导出时 gandiCore_* 积木对应的自包含扩展脚本（无需联网加载）。
+            toSave[extension] = getGandiCoreExtensionURL();
+        } else if (extension === REMIXWARP_CORE_EXTENSION_ID) {
+            // 导出时 remixWarpCore_pi（π）对应的自包含扩展脚本。
+            toSave[extension] = getRemixWarpCoreExtensionURL();
+        }
+    }
+
+    // Extension manager only exists when runtime is wrapped by a VirtualMachine
+    if (runtime.extensionManager) {
+        // We'll save the extensions in the format:
+        // {
+        //   "extensionid": "https://...",
+        //   "otherid": "https://..."
+        // }
+        // Which lets the VM know which URLs correspond to which IDs, which is useful when the project
+        // is being loaded. For example, if the extension is eventually converted to a builtin extension
+        // or if it is already loaded, then it doesn't need to fetch the script again.
+        const extensionURLs = runtime.extensionManager.getExtensionURLs();
+        for (const extension of extensionIDs) {
+            const url = extensionURLs[extension];
+            if (typeof url === 'string') {
+                toSave[extension] = url;
+            }
         }
     }
     if (Object.keys(toSave).length === 0) {
@@ -335,12 +359,14 @@ const getExtensionURLsToSave = (extensionIDs, runtime) => {
  * in the serialized blocks.
  */
 const serializeBlocks = function (blocks) {
+    // SKY: Gandi3 新核心积木导出前回退为标准 Scratch 积木（不修改运行时原数据）。
+    const preparedBlocks = prepareBlocksForExport(blocks);
     const obj = Object.create(null);
     const extensionIDs = new Set();
-    for (const blockID in blocks) {
-        if (!Object.prototype.hasOwnProperty.call(blocks, blockID)) continue;
-        obj[blockID] = serializeBlock(blocks[blockID], blocks);
-        const extensionID = getExtensionIdForOpcode(blocks[blockID].opcode);
+    for (const blockID in preparedBlocks) {
+        if (!Object.prototype.hasOwnProperty.call(preparedBlocks, blockID)) continue;
+        obj[blockID] = serializeBlock(preparedBlocks[blockID], preparedBlocks);
+        const extensionID = getExtensionIdForOpcode(preparedBlocks[blockID].opcode);
         if (extensionID) {
             extensionIDs.add(extensionID);
         }
@@ -453,6 +479,11 @@ const serializeCostume = function (costume) {
     obj.rotationCenterX = costumeToSerialize.rotationCenterX;
     obj.rotationCenterY = costumeToSerialize.rotationCenterY;
 
+    // SKY: 原生文件夹模式下造型所属文件夹，随 .sb3 / .sprite3 保存。
+    if (typeof costume.skyFolder === 'string' && costume.skyFolder) {
+        obj.skyFolder = costume.skyFolder;
+    }
+
     return obj;
 };
 
@@ -478,6 +509,10 @@ const serializeSound = function (sound) {
     // but that change should be made carefully since it is very
     // pervasive
     obj.md5ext = soundToSerialize.md5;
+    // SKY: 原生文件夹模式下声音所属文件夹，随 .sb3 / .sprite3 保存。
+    if (typeof sound.skyFolder === 'string' && sound.skyFolder) {
+        obj.skyFolder = sound.skyFolder;
+    }
     return obj;
 };
 
@@ -563,7 +598,11 @@ const serializeTarget = function (target, extensions) {
     obj.comments = serializeComments(target.comments);
 
     // TODO remove this check/patch when (#1901) is fixed
-    if (target.currentCostume < 0 || target.currentCostume >= target.costumes.length) {
+    if (!target.costumes.length) {
+        // SKY: 3D 角色可以没有 2D 造型，currentCostume 固定写 0，
+        // 不能按「越界」去 clamp（0 到 -1 会 clamp 成 -1）。
+        target.currentCostume = 0;
+    } else if (target.currentCostume < 0 || target.currentCostume >= target.costumes.length) {
         log.warn(`currentCostume property for target ${target.name} is out of range`);
         target.currentCostume = MathUtil.clamp(target.currentCostume, 0, target.costumes.length - 1);
     }
@@ -594,6 +633,69 @@ const serializeTarget = function (target, extensions) {
         obj.direction = target.direction;
         obj.draggable = target.draggable;
         obj.rotationStyle = target.rotationStyle;
+    }
+
+    // SKY: 3D 姿态（z / 3D 旋转 / 3D 尺寸 / 颜色 / 形状）随角色一起存盘，
+    // 标准 sb3 不认这个字段，但 scratch-vm 的解析会原样保留，互操作不受影响。
+    if (target.sky3d && typeof target.sky3d === 'object') {
+        obj.sky3d = Object.assign({}, target.sky3d);
+    }
+
+    // SKY: 角色空间（content = 3D 内容层，ui = 2D 界面层）。
+    // 只在显式设置过时写盘——纯 2D 项目不写这个字段，保持 sb3 干净。
+    if (target.space === 'content' || target.space === 'ui') {
+        obj.space = target.space;
+    }
+    // SKY: 角色类型。3D 角色把 kind 写进存档，方便读盘时不再依赖「空间推断」；
+    // 2D 角色不写，标准 sb3 保持原样。
+    if (target.kind === '3d') {
+        obj.kind = '3d';
+    }
+    // SKY: 3D 专属资产。只在 3D 角色上写，2D 项目/界面角色保持存档干净。
+    if (target.space === 'content' || target.kind === '3d') {
+        obj.models = Array.isArray(target.models) ? target.models : [];
+        obj.textures = Array.isArray(target.textures) ? target.textures : [];
+    }
+
+    // SKY: 角色区/造型区文件夹清单。空文件夹没有资源名可挂靠，
+    // 只能单独存一份清单；标准 sb3 不认识这个字段，会原样忽略。
+    if (target.skyFolders && typeof target.skyFolders === 'object') {
+        const folders = {};
+        for (const key of ['sprites', 'costumes', 'sounds']) {
+            if (!Array.isArray(target.skyFolders[key])) continue;
+            const names = target.skyFolders[key]
+                .filter(name => typeof name === 'string' && name && !name.includes('//'));
+            if (names.length) folders[key] = Array.from(new Set(names));
+        }
+        if (Object.keys(folders).length) obj.skyFolders = folders;
+    }
+    // SKY: 原生文件夹模式下角色自身所属文件夹（不写进角色名）。
+    if (typeof target.skyFolder === 'string' && target.skyFolder) {
+        obj.skyFolder = target.skyFolder;
+    }
+
+    // SKY: Gandi3 代码框与代码文件分组（frames / gandi.codeFiles）。
+    // 标准 sb3 会忽略这些自定义字段；带代码框的作品保存后 Gandi3 与 SKYEditor 都能继续读取。
+    if (target.frames && typeof target.frames === 'object' && !Array.isArray(target.frames)) {
+        const frames = {};
+        for (const key of Object.keys(target.frames)) {
+            const frame = target.frames[key];
+            if (!frame || typeof frame !== 'object' || Array.isArray(frame)) continue;
+            const id = typeof frame.id === 'string' && frame.id ? frame.id : key;
+            frames[id] = Object.assign({}, frame, {
+                id,
+                blocks: Array.isArray(frame.blocks) ?
+                    frame.blocks.filter(blockId => typeof blockId === 'string' && blockId) : []
+            });
+        }
+        obj.frames = frames;
+    }
+    if (target.gandi && typeof target.gandi === 'object' && !Array.isArray(target.gandi)) {
+        try {
+            obj.gandi = JSON.parse(JSON.stringify(target.gandi));
+        } catch (err) {
+            obj.gandi = Object.assign({}, target.gandi);
+        }
     }
 
     // Add found extensions to the extensions object
@@ -648,23 +750,29 @@ const serializeMonitors = function (monitors, runtime, extensions) {
             return false;
         })
         .map(monitorData => {
+            const preparedMonitor = prepareMonitorForExport(monitorData);
+            if (preparedMonitor !== monitorData) {
+                // gandiCore / remixWarpCore 监控器按扩展积木导出，需要声明对应扩展。
+                extensions.add(isRemixWarpCoreExtensionOpcode(preparedMonitor.opcode) ?
+                    REMIXWARP_CORE_EXTENSION_ID : GANDI_CORE_EXTENSION_ID);
+            }
             const serializedMonitor = {
-                id: monitorData.id,
-                mode: monitorData.mode,
-                opcode: monitorData.opcode,
-                params: monitorData.params,
-                spriteName: monitorData.spriteName,
-                value: Array.isArray(monitorData.value) ? [] : 0,
-                width: monitorData.width,
-                height: monitorData.height,
-                x: monitorData.x - xOffset,
-                y: monitorData.y - yOffset,
-                visible: monitorData.visible
+                id: preparedMonitor.id,
+                mode: preparedMonitor.mode,
+                opcode: preparedMonitor.opcode,
+                params: preparedMonitor.params,
+                spriteName: preparedMonitor.spriteName,
+                value: Array.isArray(preparedMonitor.value) ? [] : 0,
+                width: preparedMonitor.width,
+                height: preparedMonitor.height,
+                x: preparedMonitor.x - xOffset,
+                y: preparedMonitor.y - yOffset,
+                visible: preparedMonitor.visible
             };
-            if (monitorData.mode !== 'list') {
-                serializedMonitor.sliderMin = monitorData.sliderMin;
-                serializedMonitor.sliderMax = monitorData.sliderMax;
-                serializedMonitor.isDiscrete = monitorData.isDiscrete;
+            if (preparedMonitor.mode !== 'list') {
+                serializedMonitor.sliderMin = preparedMonitor.sliderMin;
+                serializedMonitor.sliderMax = preparedMonitor.sliderMax;
+                serializedMonitor.isDiscrete = preparedMonitor.isDiscrete;
             }
             return serializedMonitor;
         });
@@ -734,7 +842,93 @@ const serialize = function (runtime, targetId, {allowOptimization = true} = {}) 
 
     obj.targets = serializedTargets;
 
+    // SKY: Gandi3 多场景写回。只有多场景项目（Gandi 多场景或用户在 SKYEditor 里
+    // 导入过场景）才写入 scenes / entryScene / currentScene / meta.gandiScenes，
+    // 普通 Scratch 项目保持原有格式不变。
+    const sceneManager = runtime.gandiScenes;
+    const isMultiSceneProject = (!targetId && sceneManager && typeof sceneManager.hasScenes === 'function' &&
+        sceneManager.hasScenes());
+    let multiScenePayload = null;
+    if (isMultiSceneProject) {
+        const activeId = sceneManager.activeId;
+        const sceneEntries = sceneManager.scenes.map(scene => {
+            if (scene.id === activeId) {
+                return {
+                    id: scene.id,
+                    name: scene.name
+                };
+            }
+            const dormantTargets = Array.isArray(scene.targets) ? scene.targets : [];
+            const dormantLayerOrder = Array.isArray(scene.layerOrder) ?
+                scene.layerOrder : dormantTargets.map((target, index) => index);
+            const serializedDormantTargets = dormantTargets.map((target, index) => {
+                const flattened = target.toJSON();
+                flattened.layerOrder = dormantLayerOrder[index] !== undefined ?
+                    dormantLayerOrder[index] : index;
+                const serialized = serializeTarget(flattened, extensions);
+                const targetExtensionStorage = serializeExtensionStorage(target.extensionStorage, extensions);
+                if (targetExtensionStorage) serialized.extensionStorage = targetExtensionStorage;
+                return serialized;
+            });
+            let monitors = [];
+            if (Array.isArray(scene.monitors)) {
+                try {
+                    monitors = JSON.parse(JSON.stringify(scene.monitors));
+                } catch (err) {
+                    monitors = [];
+                }
+                monitors = monitors.map(monitor => {
+                    const preparedMonitor = prepareMonitorForExport(monitor);
+                    if (preparedMonitor !== monitor) {
+                        extensions.add(isRemixWarpCoreExtensionOpcode(preparedMonitor.opcode) ?
+                            REMIXWARP_CORE_EXTENSION_ID : GANDI_CORE_EXTENSION_ID);
+                    }
+                    return preparedMonitor;
+                });
+            }
+            return {
+                id: scene.id,
+                name: scene.name,
+                targets: serializedDormantTargets,
+                monitors
+            };
+        });
+        multiScenePayload = {
+            scenes: sceneEntries,
+            entryScene: sceneManager.entryId || activeId,
+            currentScene: activeId
+        };
+        extensions.add('gandiScene');
+    }
+
+    // SKY: 3D 项目要把扩展与场景状态一起写回，否则重新打开会退回 2D 视图
+    // （3D 项目允许一块积木都没有，此时扩展不会出现在 blocks 的 opcode 前缀里）。
+    if (runtime.sky3d && typeof runtime.sky3d === 'object') {
+        extensions.add('sky3d');
+        obj.sky3d = Object.assign({}, runtime.sky3d);
+    }
+
     obj.monitors = serializeMonitors(runtime.getMonitorState(), runtime, extensions);
+
+    if (multiScenePayload) {
+        obj.scenes = multiScenePayload.scenes;
+        obj.entryScene = multiScenePayload.entryScene;
+        obj.currentScene = multiScenePayload.currentScene;
+        if (sceneManager.gandiTop && typeof sceneManager.gandiTop === 'object') {
+            try {
+                obj.gandi = JSON.parse(JSON.stringify(sceneManager.gandiTop));
+            } catch (err) {
+                obj.gandi = Object.assign({}, sceneManager.gandiTop);
+            }
+        } else {
+            obj.gandi = {
+                stage: {
+                    width: runtime.stageWidth,
+                    height: runtime.stageHeight
+                }
+            };
+        }
+    }
 
     obj.extensions = Array.from(extensions);
     const extensionURLs = getExtensionURLsToSave(extensions, runtime);
@@ -756,18 +950,49 @@ const serialize = function (runtime, targetId, {allowOptimization = true} = {}) 
     }
 
     // Attach full user agent string to metadata if available
-    meta.agent = '';
+    // SKYEditor: 项目文件中写入自有项目标识，便于对外识别来源。
+    meta.agent = 'SKYEditor';
     // TW: Never include full user agent to slightly improve user privacy
     // if (typeof navigator !== 'undefined') meta.agent = navigator.userAgent;
 
     // TW: Attach copy of platform information
     meta.platform = Object.assign({}, runtime.platform);
+    if (multiScenePayload) {
+        meta.gandiScenes = 1;
+    }
 
     // Assemble payload and return
     obj.meta = meta;
 
     if (allowOptimization) {
-        compress(obj);
+        const blockIdMaps = compress(obj);
+        if (Array.isArray(blockIdMaps)) {
+            for (let i = 0; i < obj.targets.length; i++) {
+                const serializedTarget = obj.targets[i];
+                const idMap = blockIdMaps[i];
+                if (!serializedTarget || !idMap || !idMap.size) continue;
+                if (serializedTarget.frames && typeof serializedTarget.frames === 'object' &&
+                    !Array.isArray(serializedTarget.frames)) {
+                    const knownBlocks = new Set(Object.keys(serializedTarget.blocks || {}));
+                    for (const frameId of Object.keys(serializedTarget.frames)) {
+                        const frame = serializedTarget.frames[frameId];
+                        if (!frame || !Array.isArray(frame.blocks)) continue;
+                        frame.blocks = frame.blocks
+                            .map(blockId => idMap.get(blockId) || blockId)
+                            .filter(blockId => knownBlocks.has(blockId));
+                    }
+                }
+                const codeFiles = serializedTarget.gandi && serializedTarget.gandi.codeFiles;
+                if (codeFiles && codeFiles.assign && typeof codeFiles.assign === 'object' &&
+                    !Array.isArray(codeFiles.assign)) {
+                    const nextAssign = {};
+                    for (const key of Object.keys(codeFiles.assign)) {
+                        nextAssign[idMap.get(key) || key] = codeFiles.assign[key];
+                    }
+                    codeFiles.assign = nextAssign;
+                }
+            }
+        }
     }
 
     return obj;
@@ -1024,6 +1249,8 @@ const deserializeBlocks = function (blocks) {
         block.inputs = deserializeInputs(block.inputs, blockId, blocks);
         block.fields = deserializeFields(block.fields);
     }
+    // SKY: 还原/规范化 Gandi3 扩展积木，确保标准 Scratch 编辑器也能加载与执行。
+    normalizeGandiImportBlocks(blocks);
     return blocks;
 };
 
@@ -1036,7 +1263,7 @@ const deserializeBlocks = function (blocks) {
  * @param {!object} object From-JSON "Scratch object:" sprite, stage, watcher.
  * @param {!Runtime} runtime Runtime object to load all structures into.
  * @param {JSZip} zip Sb3 file describing this project (to load assets from)
- * @return {?{costumePromises:Array.<Promise>,soundPromises:Array.<Promise>,soundBank:SoundBank}}
+ * @return {?{costumePromises:Array.<Promise>,soundPromises:Array.<Promise>,texturePromises:Array.<Promise>,soundBank:SoundBank}}
  * Object of arrays of promises for asset objects used in Sprites. As well as a
  * SoundBank for the sound assets. null for unsupported objects.
  */
@@ -1050,6 +1277,7 @@ const parseScratchAssets = function (object, runtime, zip) {
     const assets = {
         costumePromises: null,
         soundPromises: null,
+        texturePromises: null,
         soundBank: runtime.audioEngine && runtime.audioEngine.createBank()
     };
 
@@ -1067,6 +1295,10 @@ const parseScratchAssets = function (object, runtime, zip) {
             rotationCenterX: costumeSource.rotationCenterX,
             rotationCenterY: costumeSource.rotationCenterY
         };
+        // SKY: 原生文件夹模式下的造型文件夹归属。
+        if (typeof costumeSource.skyFolder === 'string' && costumeSource.skyFolder) {
+            costume.skyFolder = costumeSource.skyFolder;
+        }
         const dataFormat =
             costumeSource.dataFormat ||
             (costumeSource.assetType && costumeSource.assetType.runtimeFormat) || // older format
@@ -1100,6 +1332,10 @@ const parseScratchAssets = function (object, runtime, zip) {
             dataFormat: soundSource.dataFormat,
             data: null
         };
+        // SKY: 原生文件夹模式下的声音文件夹归属。
+        if (typeof soundSource.skyFolder === 'string' && soundSource.skyFolder) {
+            sound.skyFolder = soundSource.skyFolder;
+        }
         // deserializeSound should be called on the sound object we're
         // creating above instead of the source sound object, because this way
         // we're always loading the 'sb3' representation of the costume
@@ -1110,6 +1346,11 @@ const parseScratchAssets = function (object, runtime, zip) {
         // Only attempt to load the sound after the deserialization
         // process has been completed.
     });
+
+    // 3D textures from JSON（textures[] 只记 assetId，二进制在 zip 里）
+    assets.texturePromises = (object.textures || []).map(textureSource =>
+        runtime.wrapAssetRequest(() => deserializeTexture(textureSource, runtime, zip))
+    );
 
     return assets;
 };
@@ -1209,6 +1450,8 @@ const parseScratchObject = function (object, runtime, extensions, zip, assets) {
     const {costumePromises} = assets;
     // Sounds from JSON
     const {soundBank, soundPromises} = assets;
+    // 3D textures from JSON
+    const {texturePromises} = assets;
     // Create the first clone, and load its run-state from JSON.
     const target = sprite.createClone(object.isStage ? StageLayering.BACKGROUND_LAYER : StageLayering.SPRITE_LAYER);
     // Load target properties from JSON.
@@ -1236,7 +1479,7 @@ const parseScratchObject = function (object, runtime, extensions, zip, assets) {
             // - the runtime can support another cloud variable
             const isCloud = (variable.length === 3) && variable[2] &&
                 object.isStage && runtime.canAddCloudVariable();
-            const newVariable = new Variable(
+            const newVariable = Variable.create(
                 varId, // var id is the index of the variable desc array in the variables obj
                 variable[0], // name of the variable
                 Variable.SCALAR_TYPE, // type of the variable
@@ -1250,7 +1493,7 @@ const parseScratchObject = function (object, runtime, extensions, zip, assets) {
     if (Object.prototype.hasOwnProperty.call(object, 'lists')) {
         for (const listId in object.lists) {
             const list = object.lists[listId];
-            const newList = new Variable(
+            const newList = Variable.create(
                 listId,
                 list[0],
                 Variable.LIST_TYPE,
@@ -1263,7 +1506,7 @@ const parseScratchObject = function (object, runtime, extensions, zip, assets) {
     if (Object.prototype.hasOwnProperty.call(object, 'broadcasts')) {
         for (const broadcastId in object.broadcasts) {
             const broadcast = object.broadcasts[broadcastId];
-            const newBroadcast = new Variable(
+            const newBroadcast = Variable.create(
                 broadcastId,
                 broadcast,
                 Variable.BROADCAST_MESSAGE_TYPE,
@@ -1311,7 +1554,9 @@ const parseScratchObject = function (object, runtime, extensions, zip, assets) {
         target.visible = object.visible;
     }
     if (Object.prototype.hasOwnProperty.call(object, 'currentCostume')) {
-        target.currentCostume = MathUtil.clamp(object.currentCostume, 0, object.costumes.length - 1);
+        // SKY: 3D 角色可以没有造型，空列表下 clamp 的区间是 [0, -1]，会得到 -1。
+        target.currentCostume = Array.isArray(object.costumes) && object.costumes.length ?
+            MathUtil.clamp(object.currentCostume, 0, object.costumes.length - 1) : 0;
     }
     if (Object.prototype.hasOwnProperty.call(object, 'rotationStyle')) {
         target.rotationStyle = object.rotationStyle;
@@ -1319,18 +1564,135 @@ const parseScratchObject = function (object, runtime, extensions, zip, assets) {
     if (Object.prototype.hasOwnProperty.call(object, 'isStage')) {
         target.isStage = object.isStage;
     }
-    if (Object.prototype.hasOwnProperty.call(object, 'targetPaneOrder')) {
-        // Temporarily store the 'targetPaneOrder' property
-        // so that we can correctly order sprites in the target pane.
-        // This will be deleted after we are done parsing and ordering the targets list.
-        target.targetPaneOrder = object.targetPaneOrder;
-    }
     if (Object.prototype.hasOwnProperty.call(object, 'draggable')) {
         target.draggable = object.draggable;
     }
     if (Object.prototype.hasOwnProperty.call(object, 'extensionStorage')) {
         target.extensionStorage = object.extensionStorage;
     }
+    // SKY: 角色的 3D 姿态（缺省时按 2D 角色处理，渲染侧会补默认值）
+    if (object.sky3d && typeof object.sky3d === 'object') {
+        target.sky3d = object.sky3d;
+    }
+    // SKY: 角色空间。老包没有这个字段，按"带 sky3d 就是 3D 内容层"推断；
+    // 纯 2D 角色不写这个属性，避免把 2D 项目污染成带 space 的存档。
+    if (object.space === 'content' || object.space === 'ui') {
+        target.space = object.space;
+    } else if (object.sky3d && typeof object.sky3d === 'object') {
+        target.space = 'content';
+    }
+    // SKY: 角色类型。显式写了就按显式值；没写的交给 applySpaceToDrawable 按空间补齐。
+    if (object.kind === '3d' || object.kind === '2d') {
+        target.kind = object.kind;
+    }
+    // 3D 类型必须落在内容层，否则下面的模型 / 贴图会被当成 2D 数据丢掉
+    if (target.kind === '3d' && !target.space) {
+        target.space = 'content';
+    }
+    // SKY: 3D 专属资产（模型 / 贴图）。2D 角色不允许有这两项，读盘时直接丢掉，
+    // 免得手改过的存档把 3D 资产塞进 2D 角色里。
+    if (target.space === 'content' || target.kind === '3d') {
+        // 3D 角色的资产清单永远是数组（空数组代表还没导入模型 / 贴图）
+        if (!Array.isArray(target.models)) target.models = [];
+        if (!Array.isArray(target.textures)) target.textures = [];
+        if (Array.isArray(object.models)) {
+            target.models = object.models.filter(item => item && typeof item === 'object');
+        }
+        if (Array.isArray(object.textures)) {
+            target.textures = object.textures.filter(item => item && typeof item === 'object');
+        }
+        // SKY: 老项目的资产迁移（幂等）。
+        // 存量 3D 角色是"用造型当贴图"的，这里把它搬进 textures[]：
+        // 造型本身不动（渲染侧还有造型兜底），只是多出一份 3D 自己的贴图清单。
+        // 贴图条目只记 md5ext，二进制仍在项目包里，不复制一份数据。
+        if (!Array.isArray(target.textures) || !target.textures.length) {
+            const legacyCostumes = Array.isArray(object.costumes) ? object.costumes : [];
+            const textures = legacyCostumes
+                .filter(costume => costume && costume.md5ext)
+                .map(costume => ({
+                    id: costume.md5ext,
+                    name: costume.name,
+                    // assetId 是 md5（不带扩展名），回 storage 取素材时要用它
+                    assetId: costume.assetId,
+                    md5ext: costume.md5ext,
+                    dataFormat: costume.dataFormat,
+                    source: 'costume'
+                }));
+            if (textures.length) target.textures = textures;
+        }
+        // 老项目的内嵌模型（sky3d.model 是单模型且带 base64）搬进 models[]
+        if ((!Array.isArray(target.models) || !target.models.length) &&
+            target.sky3d && target.sky3d.model && target.sky3d.model.data) {
+            const legacy = target.sky3d.model;
+            target.models = [{
+                id: 'model-1',
+                name: legacy.name || '模型',
+                type: legacy.type || 'gltf',
+                data: legacy.data
+            }];
+        }
+    }
+    // 空间到这里才算确定（drawable 是建角色时就创建的），对一次账：
+    // 内容层角色不能留 2D 绘制对象，否则它的造型会被 scratch-render 画到 2D 舞台上。
+    if (target.applySpaceToDrawable) target.applySpaceToDrawable();
+
+    // SKY: 读取角色区/造型区文件夹清单（含空文件夹）。
+    // 这是 SKYEditor 的扩展字段，标准 sb3 会忽略；读盘时做一次清洗，
+    // 避免手改存档塞进非法名称或嵌套分隔符。
+    if (object.skyFolders && typeof object.skyFolders === 'object') {
+        const folders = {};
+        for (const key of ['sprites', 'costumes', 'sounds']) {
+            if (!Array.isArray(object.skyFolders[key])) continue;
+            const names = object.skyFolders[key]
+                .filter(name => typeof name === 'string' && name.trim() && !name.includes('//'))
+                .map(name => name.trim());
+            if (names.length) folders[key] = Array.from(new Set(names));
+        }
+        if (Object.keys(folders).length) target.skyFolders = folders;
+    }
+    // SKY: 原生文件夹模式下角色自身所属文件夹。
+    if (typeof object.skyFolder === 'string' && object.skyFolder.trim() &&
+        !object.skyFolder.includes('//')) {
+        target.skyFolder = object.skyFolder.trim();
+    }
+
+    // SKY: Gandi3 代码框兼容。读取 frames（清洗字段并保留扩展属性）以及 gandi（含 codeFiles 分页信息）。
+    if (object.frames && typeof object.frames === 'object' && !Array.isArray(object.frames)) {
+        const frames = {};
+        for (const key of Object.keys(object.frames)) {
+            const raw = object.frames[key];
+            if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+            const id = typeof raw.id === 'string' && raw.id ? raw.id : key;
+            if (!id) continue;
+            const x = Number(raw.x);
+            const y = Number(raw.y);
+            const width = Number(raw.width);
+            const height = Number(raw.height);
+            const frame = Object.assign({}, raw, {
+                id,
+                title: typeof raw.title === 'string' ? raw.title : '代码框',
+                color: typeof raw.color === 'string' && raw.color.trim() ? raw.color : '45, 140, 255',
+                locked: Boolean(raw.locked),
+                collapsed: Boolean(raw.collapsed),
+                blocks: Array.isArray(raw.blocks) ?
+                    raw.blocks.filter(blockId => typeof blockId === 'string' && blockId) : [],
+                x: Number.isFinite(x) ? x : 0,
+                y: Number.isFinite(y) ? y : 0,
+                width: Number.isFinite(width) && width > 0 ? width : 320,
+                height: Number.isFinite(height) && height > 0 ? height : 200
+            });
+            frames[id] = frame;
+        }
+        target.frames = frames;
+    }
+    if (object.gandi && typeof object.gandi === 'object' && !Array.isArray(object.gandi)) {
+        try {
+            target.gandi = JSON.parse(JSON.stringify(object.gandi));
+        } catch (err) {
+            target.gandi = Object.assign({}, object.gandi);
+        }
+    }
+
     Promise.all(costumePromises).then(costumes => {
         sprite.costumes = costumes;
     });
@@ -1339,10 +1701,51 @@ const parseScratchObject = function (object, runtime, extensions, zip, assets) {
         // Make sure if soundBank is undefined, sprite.soundBank is then null.
         sprite.soundBank = soundBank || null;
     });
-    return Promise.all(costumePromises.concat(soundPromises)).then(() => target);
+    return Promise.all(costumePromises.concat(soundPromises, texturePromises || [])).then(() => target);
+};
+
+// SKY: Gandi3 多场景 —— 休眠场景的 target 不参与渲染，解析后立即销毁其 2D drawable，
+// 切换回该场景时再按原层级重建（见 engine/gandi-scenes.js）。
+const destroyTargetDrawable = function (target) {
+    if (!target || !target.renderer || target.drawableID === null || typeof target.drawableID === 'undefined') {
+        return;
+    }
+    const layer = target.layerGroup ||
+        (target.isStage ? StageLayering.BACKGROUND_LAYER : StageLayering.SPRITE_LAYER);
+    try {
+        target.renderer.destroyDrawable(target.drawableID, layer);
+    } catch (err) {
+        // drawable 可能已经不存在
+    }
+    target.drawableID = null;
+};
+
+const parseSceneTargetObjects = async function (sceneEntry, runtime, extensions, zip) {
+    const targetObjects = (Array.isArray(sceneEntry.targets) ? sceneEntry.targets : [])
+        .filter(target => target && typeof target === 'object')
+        .map((target, index) => Object.assign(target, {targetPaneOrder: index}))
+        .sort((a, b) => (a.layerOrder || 0) - (b.layerOrder || 0));
+    const assets = targetObjects.map(target => parseScratchAssets(target, runtime, zip));
+    await Promise.resolve(assets);
+    const parsedTargets = await Promise.all(targetObjects.map((target, index) =>
+        parseScratchObject(target, runtime, extensions, zip, assets[index])));
+    const reordered = parsedTargets
+        .map((target, index) => ({
+            target,
+            layerOrder: index,
+            targetPaneOrder: targetObjects[index].targetPaneOrder
+        }))
+        .filter(item => !!item.target)
+        .sort((a, b) => a.targetPaneOrder - b.targetPaneOrder);
+    const targets = reordered.map(item => item.target);
+    const layerOrder = reordered.map(item => item.layerOrder);
+    replaceUnsafeCharsInVariableIds(targets);
+    return {targets, layerOrder};
 };
 
 const deserializeMonitor = function (monitorData, runtime, targets, extensions) {
+    // SKY: gandiCore / remixWarpCore 扩展形态的监控器还原成原生核心积木 opcode。
+    restoreMonitorForImport(monitorData);
     // Monitors position is always stored as position from top-left corner in 480x360 stage.
     const xOffset = (runtime.stageWidth - 480) / 2;
     const yOffset = (runtime.stageHeight - 360) / 2;
@@ -1409,7 +1812,9 @@ const deserializeMonitor = function (monitorData, runtime, targets, extensions) 
 
     // If the runtime already has a monitor block for this monitor's id,
     // update the existing block with the relevant monitor information.
-    const existingMonitorBlock = runtime.monitorBlocks._blocks[monitorData.id];
+    const existingMonitorBlock = hasOwnProperty.call(runtime.monitorBlocks._blocks, monitorData.id) ?
+        runtime.monitorBlocks._blocks[monitorData.id] :
+        null;
     if (existingMonitorBlock) {
         // A monitor block already exists if the toolbox has been loaded and
         // the monitor block is not target specific (because the block gets recycled).
@@ -1498,7 +1903,12 @@ const checkPlatformCompatibility = (json, runtime) => {
     }
 
     const projectPlatform = json.meta.platform.name;
-    if (projectPlatform === runtime.platform.name) {
+    // SKYEditor: 平台名不同但属于同一兼容家族（如 TurboWarp 旧项目）时不提示。
+    const compatibleNames = runtime.platform.compatibleNames;
+    if (projectPlatform === runtime.platform.name ||
+        (Array.isArray(compatibleNames) &&
+            compatibleNames.indexOf(projectPlatform) !== -1 &&
+            compatibleNames.indexOf(runtime.platform.name) !== -1)) {
         return;
     }
 
@@ -1518,6 +1928,49 @@ const checkPlatformCompatibility = (json, runtime) => {
 };
 
 /**
+ * Check whether a raw project.json still contains unknown gandiCore_* /
+ * remixWarpCore_* opcodes after SKYEditor restores the known compatibility
+ * blocks. Known ones are always converted back to native opcodes, so only such
+ * leftovers need the embedded extension.
+ * @param {object} json Raw project JSON
+ * @returns {boolean}
+ */
+const projectHasUnrecognizedCoreExtensionOpcode = json => {
+    if (!json || typeof json !== 'object') return false;
+    const isUnrecognized = opcode => (
+        typeof opcode === 'string' && (
+            (isCoreExtensionOpcode(opcode) && !isKnownCoreExtensionOpcode(opcode)) ||
+            (isRemixWarpCoreExtensionOpcode(opcode) && !isKnownRemixWarpCoreExtensionOpcode(opcode))
+        )
+    );
+    const blocksContainUnrecognized = blocks => {
+        if (!blocks || typeof blocks !== 'object') return false;
+        for (const block of Object.values(blocks)) {
+            if (block && !Array.isArray(block) && isUnrecognized(block.opcode)) return true;
+        }
+        return false;
+    };
+    const monitorsContainUnrecognized = monitors => (
+        Array.isArray(monitors) &&
+        monitors.some(monitor => monitor && isUnrecognized(monitor.opcode))
+    );
+    const targetsContainUnrecognized = targets => (
+        Array.isArray(targets) &&
+        targets.some(target => target && (
+            blocksContainUnrecognized(target.blocks) ||
+            monitorsContainUnrecognized(target.monitors)
+        ))
+    );
+    if (targetsContainUnrecognized(json.targets)) return true;
+    if (monitorsContainUnrecognized(json.monitors)) return true;
+    if (Array.isArray(json.scenes) && json.scenes.some(scene => scene && (
+        targetsContainUnrecognized(scene.targets) ||
+        monitorsContainUnrecognized(scene.monitors)
+    ))) return true;
+    return false;
+};
+
+/**
  * Deserialize the specified representation of a VM runtime and loads it into the provided runtime instance.
  * @param  {object} json - JSON representation of a VM runtime.
  * @param  {Runtime} runtime - Runtime instance
@@ -1532,6 +1985,8 @@ const deserialize = async function (json, runtime, zip, isSingleSprite) {
         extensionIDs: new Set(),
         extensionURLs: new Map()
     };
+    // SKY: 已知的 gandiCore_* 积木/监控器会还原成原生核心积木，不需要再加载扩展。
+    const keepCoreExtension = projectHasUnrecognizedCoreExtensionOpcode(json);
 
     // Store the origin field (e.g. project originated at CSFirst) so that we can save it again.
     if (json.meta && json.meta.origin) {
@@ -1545,7 +2000,20 @@ const deserialize = async function (json, runtime, zip, isSingleSprite) {
     // Extract custom extension IDs, if they exist.
     if (json.extensionURLs) {
         for (const [id, url] of Object.entries(json.extensionURLs)) {
+            if ((id === GANDI_CORE_EXTENSION_ID || id === REMIXWARP_CORE_EXTENSION_ID) &&
+                !keepCoreExtension) continue;
             extensions.extensionURLs.set(id, url);
+        }
+    }
+
+    // SKY: 顶层 extensions 也要参与加载。3D 项目可能一块积木都没有，
+    // 扩展 ID 只写在 project.json 的 extensions 数组里（如 sky3d），
+    // 只按积木 opcode 前缀收集会漏掉它，载入后就没有 3D 分类可用。
+    if (!isSingleSprite && Array.isArray(json.extensions)) {
+        for (const extensionID of json.extensions) {
+            if ((extensionID === GANDI_CORE_EXTENSION_ID || extensionID === REMIXWARP_CORE_EXTENSION_ID) &&
+                !keepCoreExtension) continue;
+            extensions.extensionIDs.add(extensionID);
         }
     }
 
@@ -1555,6 +2023,41 @@ const deserialize = async function (json, runtime, zip, isSingleSprite) {
         fontPromise = runtime.fontManager.deserialize(json.customFonts, zip, isSingleSprite);
     } else {
         fontPromise = Promise.resolve();
+    }
+
+    // SKY: Gandi3 多场景识别。顶层 targets 对应 scenes 里“没有 targets 字段”的那个场景，
+    // 其余场景在 scenes[].targets 中保存完整快照；entryScene / currentScene 记录入口与当前场景。
+    const sceneEntries = (!isSingleSprite && Array.isArray(json.scenes)) ?
+        json.scenes.filter(scene => scene && typeof scene === 'object' && !Array.isArray(scene)) : [];
+    const hasGandiScenes = !isSingleSprite && sceneEntries.length > 0 &&
+        (sceneEntries.length > 1 || Boolean(json.meta && json.meta.gandiScenes) ||
+            Boolean(json.entryScene) || Boolean(json.currentScene));
+    let topLevelSceneEntry = null;
+    let entrySceneId = null;
+    let currentSceneId = null;
+    let dormantSceneEntries = [];
+    if (hasGandiScenes) {
+        const usedSceneIds = new Set();
+        sceneEntries.forEach((sceneEntry, index) => {
+            let sceneId = typeof sceneEntry.id === 'string' && sceneEntry.id ? sceneEntry.id : uid();
+            if (usedSceneIds.has(sceneId)) sceneId = `${sceneId}_${index}`;
+            sceneEntry.id = sceneId;
+            usedSceneIds.add(sceneId);
+            if (typeof sceneEntry.name !== 'string' || !sceneEntry.name.trim()) {
+                sceneEntry.name = index === 0 ? '主场景' : `场景${index + 1}`;
+            }
+        });
+        topLevelSceneEntry = sceneEntries.find(scene => !Array.isArray(scene.targets)) ||
+            sceneEntries.find(scene => scene.id === json.entryScene) ||
+            sceneEntries[0];
+        entrySceneId = (typeof json.entryScene === 'string' &&
+            sceneEntries.some(scene => scene.id === json.entryScene)) ?
+            json.entryScene : topLevelSceneEntry.id;
+        currentSceneId = (typeof json.currentScene === 'string' &&
+            sceneEntries.some(scene => scene.id === json.currentScene)) ?
+            json.currentScene : topLevelSceneEntry.id;
+        dormantSceneEntries = sceneEntries.filter(scene =>
+            scene !== topLevelSceneEntry && Array.isArray(scene.targets));
     }
 
     // First keep track of the current target order in the json,
@@ -1567,6 +2070,8 @@ const deserialize = async function (json, runtime, zip, isSingleSprite) {
 
     const monitorObjects = json.monitors || [];
 
+    let layerOrder;
+
     return fontPromise.then(() => targetObjects.map(target => parseScratchAssets(target, runtime, zip)))
         // Force this promise to wait for the next loop in the js tick. Let
         // storage have some time to send off asset requests.
@@ -1574,33 +2079,193 @@ const deserialize = async function (json, runtime, zip, isSingleSprite) {
         .then(assets => Promise.all(targetObjects
             .map((target, index) =>
                 parseScratchObject(target, runtime, extensions, zip, assets[index]))))
-        .then(targets => targets // Re-sort targets back into original sprite-pane ordering
-            .map((t, i) => {
-                // Add layer order property to deserialized targets.
-                // This property is used to initialize executable targets in
-                // the correct order and is deleted in VM's installTargets function
-                t.layerOrder = i;
-                return t;
-            })
-            .sort((a, b) => a.targetPaneOrder - b.targetPaneOrder)
-            .map(t => {
-                // Delete the temporary properties used for
-                // sprite pane ordering and stage layer ordering
-                delete t.targetPaneOrder;
-                return t;
-            }))
-        .then(targets => replaceUnsafeCharsInVariableIds(targets))
         .then(targets => {
+            // Re-sort targets back into original sprite-pane ordering.
+            const reordered = targets
+                .map((target, index) => ({
+                    target,
+                    layerOrder: index,
+                    targetPaneOrder: targetObjects[index].targetPaneOrder
+                }))
+                .sort((a, b) => a.targetPaneOrder - b.targetPaneOrder);
+            layerOrder = reordered.map(i => i.layerOrder);
+            return reordered.map(i => i.target);
+        })
+        .then(targets => replaceUnsafeCharsInVariableIds(targets))
+        .then(async targets => {
             monitorObjects.map(monitorDesc => deserializeMonitor(monitorDesc, runtime, targets, extensions));
             if (Object.prototype.hasOwnProperty.call(json, 'extensionStorage')) {
                 runtime.extensionStorage = json.extensionStorage;
             }
-            return targets;
-        })
-        .then(targets => ({
-            targets,
-            extensions
-        }));
+            // SKY: 3D 场景状态（相机 / 网格 / 是否启用）由项目顶层 sky3d 决定；
+            // 单角色载入不动整体场景，普通 2D 项目则清空，避免视图状态串项目。
+            if (!isSingleSprite) {
+                runtime.sky3d = (json.sky3d && typeof json.sky3d === 'object') ? json.sky3d : null;
+            }
+
+            // SKY: 解析休眠场景（不挂入 runtime.targets，也不注册其 monitors）。
+            const dormantScenes = new Map();
+            if (hasGandiScenes && dormantSceneEntries.length) {
+                const parsedDormant = await Promise.all(dormantSceneEntries.map(async sceneEntry => {
+                    const parsed = await parseSceneTargetObjects(sceneEntry, runtime, extensions, zip);
+                    parsed.targets.forEach(destroyTargetDrawable);
+                    return {
+                        id: sceneEntry.id,
+                        name: sceneEntry.name,
+                        targets: parsed.targets,
+                        layerOrder: parsed.layerOrder,
+                        monitors: Array.isArray(sceneEntry.monitors) ?
+                            JSON.parse(JSON.stringify(sceneEntry.monitors)) : []
+                    };
+                }));
+                for (const scene of parsedDormant) dormantScenes.set(scene.id, scene);
+            }
+
+            let gandiScenesDescriptor = null;
+            if (hasGandiScenes) {
+                gandiScenesDescriptor = {
+                    scenes: sceneEntries.map(sceneEntry => {
+                        if (sceneEntry === topLevelSceneEntry) {
+                            return {
+                                id: sceneEntry.id,
+                                name: sceneEntry.name,
+                                targets: null,
+                                layerOrder: null,
+                                monitors: []
+                            };
+                        }
+                        if (dormantScenes.has(sceneEntry.id)) return dormantScenes.get(sceneEntry.id);
+                        return {
+                            id: sceneEntry.id,
+                            name: sceneEntry.name,
+                            targets: [],
+                            layerOrder: [],
+                            monitors: Array.isArray(sceneEntry.monitors) ?
+                                JSON.parse(JSON.stringify(sceneEntry.monitors)) : []
+                        };
+                    }),
+                    topLevelId: topLevelSceneEntry.id,
+                    entryId: entrySceneId,
+                    currentId: currentSceneId,
+                    isGandiProject: true,
+                    gandiTop: (json.gandi && typeof json.gandi === 'object' && !Array.isArray(json.gandi)) ?
+                        JSON.parse(JSON.stringify(json.gandi)) : null
+                };
+            }
+
+            return {
+                targets,
+                extensions,
+                layerOrder,
+                gandiScenes: gandiScenesDescriptor
+            };
+        });
+};
+
+/**
+ * SKY: Gandi3 多场景「导入场景」解析。
+ * 把一个外部 sb3 项目（可含多个场景）解析成休眠场景记录，供当前 Runtime 追加场景；
+ * 不改动当前 runtime.targets / extensions 状态，也不注册外部场景的 monitors。
+ * @param {object} projectJSON 已验证的 project.json 对象
+ * @param {JSZip} zip 对应 sb3 压缩包
+ * @param {Runtime} runtime 当前运行时（素材写入它的 storage）
+ * @param {{fallbackName?: string}} [options]
+ * @returns {Promise<{records: Array<object>, extensionIDs: Array<string>}>}
+ */
+const parseScenesForImport = async function (projectJSON, zip, runtime, options) {
+    const json = projectJSON;
+    const extensions = {
+        extensionIDs: new Set(),
+        extensionURLs: new Map()
+    };
+    const keepCoreExtension = projectHasUnrecognizedCoreExtensionOpcode(json);
+    if (json.extensionURLs && typeof json.extensionURLs === 'object') {
+        for (const [id, url] of Object.entries(json.extensionURLs)) {
+            if ((id === GANDI_CORE_EXTENSION_ID || id === REMIXWARP_CORE_EXTENSION_ID) &&
+                !keepCoreExtension) continue;
+            extensions.extensionURLs.set(id, url);
+        }
+    }
+    if (Array.isArray(json.extensions)) {
+        for (const extensionID of json.extensions) {
+            if ((extensionID === GANDI_CORE_EXTENSION_ID || extensionID === REMIXWARP_CORE_EXTENSION_ID) &&
+                !keepCoreExtension) continue;
+            extensions.extensionIDs.add(extensionID);
+        }
+    }
+    const rawScenes = Array.isArray(json.scenes) ?
+        json.scenes.filter(scene => scene && typeof scene === 'object' && !Array.isArray(scene)) : [];
+    const hasGandiScenes = rawScenes.length > 0 &&
+        (rawScenes.length > 1 || Boolean(json.meta && json.meta.gandiScenes) ||
+            Boolean(json.entryScene) || Boolean(json.currentScene));
+    const normalizedScenes = rawScenes.map((sceneEntry, index) => {
+        let sceneId = typeof sceneEntry.id === 'string' && sceneEntry.id ? sceneEntry.id : uid();
+        if (typeof sceneEntry.name !== 'string' || !sceneEntry.name.trim()) {
+            sceneEntry.name = index === 0 ? '主场景' : `场景${index + 1}`;
+        }
+        return {sceneEntry, sceneId};
+    });
+    const usedSceneIds = new Set();
+    normalizedScenes.forEach((item, index) => {
+        let sceneId = item.sceneId;
+        if (usedSceneIds.has(sceneId)) sceneId = `${sceneId}_${index}`;
+        item.sceneId = sceneId;
+        usedSceneIds.add(sceneId);
+    });
+
+    const topTargets = Array.isArray(json.targets) ? json.targets : [];
+    const topScene = hasGandiScenes ?
+        (normalizedScenes.find(item => !Array.isArray(item.sceneEntry.targets)) ||
+            normalizedScenes.find(item => item.sceneId === json.entryScene) ||
+            normalizedScenes[0]) : null;
+
+    const specs = [];
+    if (hasGandiScenes && topScene) {
+        normalizedScenes.forEach(item => {
+            const entry = item.sceneEntry;
+            const targets = item === topScene ?
+                topTargets : (Array.isArray(entry.targets) ? entry.targets : []);
+            specs.push({
+                id: item.sceneId,
+                name: entry.name,
+                targets,
+                monitors: Array.isArray(entry.monitors) ? entry.monitors : []
+            });
+        });
+    } else {
+        const fallbackName = (options && typeof options.fallbackName === 'string' && options.fallbackName.trim()) ?
+            options.fallbackName.trim() : '导入场景';
+        specs.push({
+            id: uid(),
+            name: fallbackName,
+            targets: topTargets,
+            monitors: Array.isArray(json.monitors) ? json.monitors : []
+        });
+    }
+
+    const records = [];
+    for (const spec of specs) {
+        if (!Array.isArray(spec.targets) || !spec.targets.length) continue;
+        const parsed = await parseSceneTargetObjects(
+            {targets: spec.targets},
+            runtime,
+            extensions,
+            zip
+        );
+        if (!parsed.targets.length) continue;
+        parsed.targets.forEach(destroyTargetDrawable);
+        records.push({
+            id: spec.id,
+            name: spec.name,
+            targets: parsed.targets,
+            layerOrder: parsed.layerOrder,
+            monitors: JSON.parse(JSON.stringify(spec.monitors))
+        });
+    }
+    return {
+        records,
+        extensionIDs: Array.from(extensions.extensionIDs)
+    };
 };
 
 module.exports = {
@@ -1610,5 +2275,6 @@ module.exports = {
     serializeBlocks: serializeBlocks,
     deserializeStandaloneBlocks: deserializeStandaloneBlocks,
     serializeStandaloneBlocks: serializeStandaloneBlocks,
+    parseScenesForImport: parseScenesForImport,
     getExtensionIdForOpcode: getExtensionIdForOpcode
 };

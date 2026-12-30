@@ -8,8 +8,20 @@
  * @param {string=} optTargetId Optional target id to serialize assets for
  * @returns {Array<object>} An array of file descriptors for each asset
  */
+const getSerializeTargets = function (runtime, optTargetId) {
+    if (optTargetId) return [runtime.getTargetById(optTargetId)];
+    const targets = runtime.targets.slice();
+    const sceneManager = runtime.gandiScenes;
+    if (sceneManager && typeof sceneManager.getAllTargets === 'function') {
+        for (const target of sceneManager.getAllTargets()) {
+            if (target && targets.indexOf(target) === -1) targets.push(target);
+        }
+    }
+    return targets;
+};
+
 const serializeAssets = function (runtime, assetType, optTargetId) {
-    const targets = optTargetId ? [runtime.getTargetById(optTargetId)] : runtime.targets;
+    const targets = getSerializeTargets(runtime, optTargetId);
     const assetDescs = [];
     for (let i = 0; i < targets.length; i++) {
         const currTarget = targets[i];
@@ -19,6 +31,39 @@ const serializeAssets = function (runtime, assetType, optTargetId) {
             const asset = currAsset.broken ? currAsset.broken.asset : currAsset.asset;
             if (asset) {
                 // Serialize asset if it exists, otherwise skip
+                assetDescs.push({
+                    fileName: `${asset.assetId}.${asset.dataFormat}`,
+                    fileContent: asset.data
+                });
+            }
+        }
+    }
+    return assetDescs;
+};
+
+/**
+ * Serialize all the 3D textures in the provided runtime into an array of file
+ * descriptors. Textures are referenced by assetId in target.textures; the binary
+ * itself lives in storage, so resolve it there when the entry has no direct asset.
+ * @param {Runtime} runtime The runtime with the assets to be serialized
+ * @param {string=} optTargetId Optional target id to serialize assets for
+ * @returns {Array<object>} An array of file descriptors for each texture asset
+ */
+const serializeTextures = function (runtime, optTargetId) {
+    const targets = getSerializeTargets(runtime, optTargetId);
+    const assetDescs = [];
+    for (let i = 0; i < targets.length; i++) {
+        const currTarget = targets[i];
+        if (!currTarget) continue;
+        const textures = Array.isArray(currTarget.textures) ? currTarget.textures : [];
+        for (let j = 0; j < textures.length; j++) {
+            const texture = textures[j];
+            if (!texture) continue;
+            let asset = texture.asset;
+            if (!asset && texture.assetId && runtime.storage && typeof runtime.storage.get === 'function') {
+                asset = runtime.storage.get(texture.assetId);
+            }
+            if (asset && asset.data) {
                 assetDescs.push({
                     fileName: `${asset.assetId}.${asset.dataFormat}`,
                     fileContent: asset.data
@@ -56,5 +101,6 @@ const serializeCostumes = function (runtime, optTargetId) {
 
 module.exports = {
     serializeSounds,
-    serializeCostumes
+    serializeCostumes,
+    serializeTextures
 };

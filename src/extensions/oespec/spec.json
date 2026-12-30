@@ -1,0 +1,4704 @@
+[
+ {
+  "opcode": "event_when_run",
+  "shape": "hat",
+  "category": "事件",
+  "text": "程序运行时",
+  "args": []
+ },
+ {
+  "opcode": "note_c",
+  "shape": "c",
+  "category": "注释",
+  "text": "注释 [TEXT]",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": "说明"
+   }
+  ]
+ },
+ {
+  "opcode": "note_stack",
+  "shape": "stack",
+  "category": "注释",
+  "text": "注释 [TEXT]",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": "说明"
+   }
+  ]
+ },
+ {
+  "opcode": "note_boolean",
+  "shape": "boolean",
+  "category": "注释",
+  "text": "注释 [TEXT]",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": "条件说明"
+   }
+  ]
+ },
+ {
+  "opcode": "note_reporter",
+  "shape": "reporter",
+  "category": "注释",
+  "text": "注释 [TEXT]",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": "值说明"
+   }
+  ]
+ },
+ {
+  "opcode": "control_forever",
+  "shape": "c",
+  "category": "控制",
+  "text": "重复执行",
+  "args": []
+ },
+ {
+  "opcode": "control_repeat",
+  "shape": "c",
+  "category": "控制",
+  "text": "重复执行 [TIMES] 次",
+  "args": [
+   {
+    "name": "TIMES",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "control_repeat_until",
+  "shape": "c",
+  "category": "控制",
+  "text": "重复执行直到 <COND> 成立",
+  "args": []
+ },
+ {
+  "opcode": "control_if",
+  "shape": "c",
+  "category": "控制",
+  "text": "如果 <COND> 那么",
+  "args": []
+ },
+ {
+  "opcode": "control_if_else",
+  "shape": "c",
+  "category": "控制",
+  "text": "如果 <COND> 那么 否则",
+  "args": []
+ },
+ {
+  "opcode": "control_wait",
+  "shape": "stack",
+  "category": "控制",
+  "text": "等待 [SEC] 秒",
+  "args": [
+   {
+    "name": "SEC",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "control_stop",
+  "shape": "stack",
+  "category": "控制",
+  "text": "停止程序",
+  "args": []
+ },
+ {
+  "opcode": "control_create_clone_of",
+  "shape": "stack",
+  "category": "控制",
+  "text": "克隆 [CLONE_OPTION]",
+  "args": []
+ },
+ {
+  "opcode": "control_delete_this_clone",
+  "shape": "stack",
+  "category": "控制",
+  "text": "删除此克隆体",
+  "args": []
+ },
+ {
+  "opcode": "control_start_as_clone",
+  "shape": "hat",
+  "category": "控制",
+  "text": "当作为克隆体启动时",
+  "args": []
+ },
+ {
+  "opcode": "motion_set_xy",
+  "shape": "stack",
+  "category": "运动",
+  "text": "坐标设为 [X] [Y]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_set_x",
+  "shape": "stack",
+  "category": "运动",
+  "text": "x 坐标设为 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_set_y",
+  "shape": "stack",
+  "category": "运动",
+  "text": "y 坐标设为 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_turn_right",
+  "shape": "stack",
+  "category": "运动",
+  "text": "右转 [DEG] 度",
+  "args": [
+   {
+    "name": "DEG",
+    "default": "15"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_turn_left",
+  "shape": "stack",
+  "category": "运动",
+  "text": "左转 [DEG] 度",
+  "args": [
+   {
+    "name": "DEG",
+    "default": "15"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_add_x",
+  "shape": "stack",
+  "category": "运动",
+  "text": "x 坐标增加 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_add_y",
+  "shape": "stack",
+  "category": "运动",
+  "text": "y 坐标增加 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_set_rotation",
+  "shape": "stack",
+  "category": "运动",
+  "text": "旋转 [DEG] °",
+  "args": [
+   {
+    "name": "DEG",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_x",
+  "shape": "reporter",
+  "category": "运动",
+  "text": "x坐标",
+  "args": []
+ },
+ {
+  "opcode": "motion_y",
+  "shape": "reporter",
+  "category": "运动",
+  "text": "y坐标",
+  "args": []
+ },
+ {
+  "opcode": "motion_rotation",
+  "shape": "reporter",
+  "category": "运动",
+  "text": "旋转度数",
+  "args": []
+ },
+ {
+  "opcode": "motion_set_xyz",
+  "shape": "stack",
+  "category": "运动",
+  "text": "坐标设为 x [X] y [Y] z [Z]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   },
+   {
+    "name": "Z",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_set_z",
+  "shape": "stack",
+  "category": "运动",
+  "text": "z 坐标设为 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_add_z",
+  "shape": "stack",
+  "category": "运动",
+  "text": "z 坐标增加 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_set_pitch",
+  "shape": "stack",
+  "category": "运动",
+  "text": "俯仰设为 [DEG] °",
+  "args": [
+   {
+    "name": "DEG",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_change_pitch",
+  "shape": "stack",
+  "category": "运动",
+  "text": "俯仰增加 [DEG] °",
+  "args": [
+   {
+    "name": "DEG",
+    "default": "15"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_set_roll",
+  "shape": "stack",
+  "category": "运动",
+  "text": "翻滚设为 [DEG] °",
+  "args": [
+   {
+    "name": "DEG",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_change_roll",
+  "shape": "stack",
+  "category": "运动",
+  "text": "翻滚增加 [DEG] °",
+  "args": [
+   {
+    "name": "DEG",
+    "default": "15"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_z",
+  "shape": "reporter",
+  "category": "运动",
+  "text": "z 坐标",
+  "args": []
+ },
+ {
+  "opcode": "motion_pitch",
+  "shape": "reporter",
+  "category": "运动",
+  "text": "俯仰度数",
+  "args": []
+ },
+ {
+  "opcode": "motion_roll",
+  "shape": "reporter",
+  "category": "运动",
+  "text": "翻滚度数",
+  "args": []
+ },
+ {
+  "opcode": "motion_movesteps",
+  "shape": "stack",
+  "category": "运动",
+  "text": "移动 [STEPS] 步",
+  "args": [
+   {
+    "name": "STEPS",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_goto",
+  "shape": "stack",
+  "category": "运动",
+  "text": "移到 [TO]",
+  "args": []
+ },
+ {
+  "opcode": "motion_glidesecstoxy",
+  "shape": "stack",
+  "category": "运动",
+  "text": "在 [SECS] 秒内滑行到 x [X] y [Y]",
+  "args": [
+   {
+    "name": "SECS",
+    "default": "1"
+   },
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_glideto",
+  "shape": "stack",
+  "category": "运动",
+  "text": "在 [SECS] 秒内滑行到 [TO]",
+  "args": [
+   {
+    "name": "SECS",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "motion_pointtowards",
+  "shape": "stack",
+  "category": "运动",
+  "text": "面向 [TOWARDS]",
+  "args": []
+ },
+ {
+  "opcode": "motion_pointindirection",
+  "shape": "stack",
+  "category": "运动",
+  "text": "将方向设为 [DIRECTION]",
+  "args": [
+   {
+    "name": "DIRECTION",
+    "default": "90"
+   }
+  ]
+ },
+ {
+  "opcode": "res_set_text",
+  "shape": "stack",
+  "category": "资源",
+  "text": "作为文字 [TEXT] [FONT]",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": "你好"
+   },
+   {
+    "name": "FONT",
+    "default": "默认"
+   }
+  ]
+ },
+ {
+  "opcode": "res_set_image",
+  "shape": "stack",
+  "category": "资源",
+  "text": "使用资源 [ADDR]",
+  "args": [
+   {
+    "name": "ADDR",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "res_set_texture",
+  "shape": "stack",
+  "category": "资源",
+  "text": "使用纹理 [ADDR]",
+  "args": [
+   {
+    "name": "ADDR",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "res_name",
+  "shape": "reporter",
+  "category": "资源",
+  "text": "[OBJ] 的名称",
+  "args": [
+   {
+    "name": "OBJ",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "res_is_text",
+  "shape": "boolean",
+  "category": "资源",
+  "text": "[OBJ] 是文字？",
+  "args": [
+   {
+    "name": "OBJ",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "res_is_resource",
+  "shape": "boolean",
+  "category": "资源",
+  "text": "[OBJ] 是资源？",
+  "args": [
+   {
+    "name": "OBJ",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "anim_play",
+  "shape": "stack",
+  "category": "动画",
+  "text": "播放动画 [ANIM]",
+  "args": []
+ },
+ {
+  "opcode": "anim_stop",
+  "shape": "stack",
+  "category": "动画",
+  "text": "停止动画",
+  "args": []
+ },
+ {
+  "opcode": "anim_set_time",
+  "shape": "stack",
+  "category": "动画",
+  "text": "动画时间设为 [SEC] 秒",
+  "args": [
+   {
+    "name": "SEC",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "looks_show",
+  "shape": "stack",
+  "category": "外观",
+  "text": "显示",
+  "args": []
+ },
+ {
+  "opcode": "looks_hide",
+  "shape": "stack",
+  "category": "外观",
+  "text": "隐藏",
+  "args": []
+ },
+ {
+  "opcode": "looks_switch_costume",
+  "shape": "stack",
+  "category": "外观",
+  "text": "换成 [COSTUME] 造型",
+  "args": []
+ },
+ {
+  "opcode": "looks_set_stretch",
+  "shape": "stack",
+  "category": "外观",
+  "text": "拉伸 x [X] y [Y]",
+  "args": [
+   {
+    "name": "X",
+    "default": "100"
+   },
+   {
+    "name": "Y",
+    "default": "100"
+   }
+  ]
+ },
+ {
+  "opcode": "looks_stretch_x",
+  "shape": "reporter",
+  "category": "外观",
+  "text": "x 拉伸",
+  "args": []
+ },
+ {
+  "opcode": "looks_stretch_y",
+  "shape": "reporter",
+  "category": "外观",
+  "text": "y 拉伸",
+  "args": []
+ },
+ {
+  "opcode": "looks_set_size",
+  "shape": "stack",
+  "category": "外观",
+  "text": "大小设为 [SIZE]",
+  "args": [
+   {
+    "name": "SIZE",
+    "default": "100"
+   }
+  ]
+ },
+ {
+  "opcode": "looks_set_ghost",
+  "shape": "stack",
+  "category": "外观",
+  "text": "设置透明度为 [GHOST]",
+  "args": [
+   {
+    "name": "GHOST",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "looks_ghost",
+  "shape": "reporter",
+  "category": "外观",
+  "text": "透明度",
+  "args": []
+ },
+ {
+  "opcode": "looks_size",
+  "shape": "reporter",
+  "category": "外观",
+  "text": "大小",
+  "args": []
+ },
+ {
+  "opcode": "looks_changesizeby",
+  "shape": "stack",
+  "category": "外观",
+  "text": "将大小增加 [CHANGE]",
+  "args": [
+   {
+    "name": "CHANGE",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "looks_nextcostume",
+  "shape": "stack",
+  "category": "外观",
+  "text": "下一个造型",
+  "args": []
+ },
+ {
+  "opcode": "looks_costumenumbername",
+  "shape": "reporter",
+  "category": "外观",
+  "text": "造型 [NUMBER_NAME]",
+  "args": []
+ },
+ {
+  "opcode": "audio_play",
+  "shape": "stack",
+  "category": "音频",
+  "text": "从 [SEC] 秒播放 [ADDR] 音频",
+  "args": [
+   {
+    "name": "SEC",
+    "default": "0"
+   },
+   {
+    "name": "ADDR",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "audio_pause_all",
+  "shape": "stack",
+  "category": "音频",
+  "text": "暂停所有音频",
+  "args": []
+ },
+ {
+  "opcode": "audio_resume_all",
+  "shape": "stack",
+  "category": "音频",
+  "text": "继续所有音频",
+  "args": []
+ },
+ {
+  "opcode": "audio_stop_all",
+  "shape": "stack",
+  "category": "音频",
+  "text": "结束所有音频",
+  "args": []
+ },
+ {
+  "opcode": "audio_set_volume",
+  "shape": "stack",
+  "category": "音频",
+  "text": "音量设为 [VOL]",
+  "args": [
+   {
+    "name": "VOL",
+    "default": "100"
+   }
+  ]
+ },
+ {
+  "opcode": "audio_change_volume",
+  "shape": "stack",
+  "category": "音频",
+  "text": "音量增加 [VOL]",
+  "args": [
+   {
+    "name": "VOL",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "audio_volume",
+  "shape": "reporter",
+  "category": "音频",
+  "text": "音量",
+  "args": []
+ },
+ {
+  "opcode": "midi_play",
+  "shape": "stack",
+  "category": "乐器数字接口",
+  "text": "播放，从 [SEC] 秒起",
+  "args": [
+   {
+    "name": "SEC",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "midi_play_from",
+  "shape": "stack",
+  "category": "乐器数字接口",
+  "text": "从 [SEC] 秒播放 [PIECE] 乐器数字接口",
+  "args": [
+   {
+    "name": "SEC",
+    "default": "0"
+   },
+   {
+    "name": "PIECE",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "midi_stop",
+  "shape": "stack",
+  "category": "乐器数字接口",
+  "text": "停止播放",
+  "args": []
+ },
+ {
+  "opcode": "midi_playing",
+  "shape": "boolean",
+  "category": "乐器数字接口",
+  "text": "正在播放？",
+  "args": []
+ },
+ {
+  "opcode": "midi_length",
+  "shape": "reporter",
+  "category": "乐器数字接口",
+  "text": "作品时长（秒）",
+  "args": []
+ },
+ {
+  "opcode": "midi_note_count",
+  "shape": "reporter",
+  "category": "乐器数字接口",
+  "text": "音符数",
+  "args": []
+ },
+ {
+  "opcode": "midi_tempo",
+  "shape": "reporter",
+  "category": "乐器数字接口",
+  "text": "速度（BPM）",
+  "args": []
+ },
+ {
+  "opcode": "midi_set_instrument",
+  "shape": "stack",
+  "category": "乐器数字接口",
+  "text": "替换 [TRACK] 轨道为 [PROG] 乐器",
+  "args": []
+ },
+ {
+  "opcode": "midi_set_sf2",
+  "shape": "stack",
+  "category": "乐器数字接口",
+  "text": "替换 [TRACK] 轨道为 [SF2] sf2",
+  "args": [
+   {
+    "name": "SF2",
+    "default": "GM 基础音色库"
+   }
+  ]
+ },
+ {
+  "opcode": "pen_clear",
+  "shape": "stack",
+  "category": "绘制",
+  "text": "全部擦除",
+  "args": []
+ },
+ {
+  "opcode": "pen_stamp",
+  "shape": "stack",
+  "category": "绘制",
+  "text": "渲染",
+  "args": []
+ },
+ {
+  "opcode": "pen_pen_down",
+  "shape": "stack",
+  "category": "绘制",
+  "text": "落笔",
+  "args": []
+ },
+ {
+  "opcode": "pen_pen_up",
+  "shape": "stack",
+  "category": "绘制",
+  "text": "抬笔",
+  "args": []
+ },
+ {
+  "opcode": "pen_set_color",
+  "shape": "stack",
+  "category": "绘制",
+  "text": "画笔颜色设为 [COLOR]",
+  "args": [
+   {
+    "name": "COLOR",
+    "default": "#4c97ff"
+   }
+  ]
+ },
+ {
+  "opcode": "pen_set_size",
+  "shape": "stack",
+  "category": "绘制",
+  "text": "画笔粗细设为 [SIZE]",
+  "args": [
+   {
+    "name": "SIZE",
+    "default": "2"
+   }
+  ]
+ },
+ {
+  "opcode": "pen_change_size",
+  "shape": "stack",
+  "category": "绘制",
+  "text": "画笔粗细增加 [SIZE]",
+  "args": [
+   {
+    "name": "SIZE",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "sensing_touching",
+  "shape": "boolean",
+  "category": "侦测",
+  "text": "[A] 碰到 [WHAT] ？",
+  "args": [
+   {
+    "name": "A",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "sensing_color",
+  "shape": "boolean",
+  "category": "侦测",
+  "text": "碰到颜色 [COLOR] ？",
+  "args": [
+   {
+    "name": "COLOR",
+    "default": "#ff0000"
+   }
+  ]
+ },
+ {
+  "opcode": "sensing_key",
+  "shape": "boolean",
+  "category": "侦测",
+  "text": "按下 [KEY] 键？",
+  "args": []
+ },
+ {
+  "opcode": "sensing_mouse_down",
+  "shape": "boolean",
+  "category": "侦测",
+  "text": "按下鼠标 [BUTTON] ？",
+  "args": []
+ },
+ {
+  "opcode": "sensing_clicked",
+  "shape": "boolean",
+  "category": "侦测",
+  "text": "[A] 被鼠标点击",
+  "args": [
+   {
+    "name": "A",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "sensing_mouse_x",
+  "shape": "reporter",
+  "category": "侦测",
+  "text": "鼠标x坐标",
+  "args": []
+ },
+ {
+  "opcode": "sensing_mouse_y",
+  "shape": "reporter",
+  "category": "侦测",
+  "text": "鼠标y坐标",
+  "args": []
+ },
+ {
+  "opcode": "sensing_timer",
+  "shape": "reporter",
+  "category": "侦测",
+  "text": "计时器",
+  "args": []
+ },
+ {
+  "opcode": "sensing_reset_timer",
+  "shape": "stack",
+  "category": "侦测",
+  "text": "计时器归零",
+  "args": []
+ },
+ {
+  "opcode": "sensing_current_time",
+  "shape": "reporter",
+  "category": "侦测",
+  "text": "当前 [WHAT]",
+  "args": []
+ },
+ {
+  "opcode": "sensing_distanceto",
+  "shape": "reporter",
+  "category": "侦测",
+  "text": "到 [DISTANCETOMENU] 的距离",
+  "args": []
+ },
+ {
+  "opcode": "sensing_of",
+  "shape": "reporter",
+  "category": "侦测",
+  "text": "[OBJECT] 的 [PROPERTY]",
+  "args": []
+ },
+ {
+  "opcode": "sensing_username",
+  "shape": "reporter",
+  "category": "侦测",
+  "text": "用户名",
+  "args": []
+ },
+ {
+  "opcode": "sensing_dayssince2000",
+  "shape": "reporter",
+  "category": "侦测",
+  "text": "OE 2000 年至今的天数",
+  "args": []
+ },
+ {
+  "opcode": "operator_mod",
+  "shape": "reporter",
+  "category": "运算",
+  "text": "[A] / [B] 的余数",
+  "args": [
+   {
+    "name": "A",
+    "default": ""
+   },
+   {
+    "name": "B",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "operator_math",
+  "shape": "reporter",
+  "category": "运算",
+  "text": "[A] 的 [FUNC]",
+  "args": [
+   {
+    "name": "A",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "operator_random",
+  "shape": "reporter",
+  "category": "运算",
+  "text": "在 [FROM] 和 [TO] 之间取随机数",
+  "args": [
+   {
+    "name": "FROM",
+    "default": "1"
+   },
+   {
+    "name": "TO",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "operator_gt",
+  "shape": "boolean",
+  "category": "运算",
+  "text": "[A] > [B]",
+  "args": [
+   {
+    "name": "A",
+    "default": ""
+   },
+   {
+    "name": "B",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "operator_lt",
+  "shape": "boolean",
+  "category": "运算",
+  "text": "[A] < [B]",
+  "args": [
+   {
+    "name": "A",
+    "default": ""
+   },
+   {
+    "name": "B",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "operator_eq",
+  "shape": "boolean",
+  "category": "运算",
+  "text": "[A] = [B]",
+  "args": [
+   {
+    "name": "A",
+    "default": ""
+   },
+   {
+    "name": "B",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "operator_not",
+  "shape": "boolean",
+  "category": "运算",
+  "text": "<A> 不成立",
+  "args": []
+ },
+ {
+  "opcode": "operator_round",
+  "shape": "reporter",
+  "category": "运算",
+  "text": "[NUM] 四舍五入",
+  "args": [
+   {
+    "name": "NUM",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "string_contains",
+  "shape": "boolean",
+  "category": "字符串",
+  "text": "[STRING1] 包含 [STRING2]？",
+  "args": [
+   {
+    "name": "STRING1",
+    "default": ""
+   },
+   {
+    "name": "STRING2",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "string_random",
+  "shape": "reporter",
+  "category": "字符串",
+  "text": "在 [FROM] 至 [TO] 中取随机数",
+  "args": [
+   {
+    "name": "FROM",
+    "default": "1"
+   },
+   {
+    "name": "TO",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "string_letter",
+  "shape": "reporter",
+  "category": "字符串",
+  "text": "[TEXT] 的第 [I] 个 [J] 的字符",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": ""
+   },
+   {
+    "name": "I",
+    "default": "1"
+   },
+   {
+    "name": "J",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "string_length",
+  "shape": "reporter",
+  "category": "字符串",
+  "text": "[TEXT] 的字符数",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "data_set_var",
+  "shape": "stack",
+  "category": "变量",
+  "text": "将 [NAME] 设为 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "data_change_var",
+  "shape": "stack",
+  "category": "变量",
+  "text": "将 [NAME] 增加 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "data_list_add",
+  "shape": "stack",
+  "category": "数组",
+  "text": "将 [ITEM] 加入 [NAME] 数组",
+  "args": [
+   {
+    "name": "ITEM",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "data_list_delete",
+  "shape": "stack",
+  "category": "数组",
+  "text": "删除 [NAME] 数组的第 [IDX] 项",
+  "args": [
+   {
+    "name": "IDX",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "data_list_clear",
+  "shape": "stack",
+  "category": "数组",
+  "text": "删除 [NAME] 数组全部项",
+  "args": []
+ },
+ {
+  "opcode": "data_list_insert",
+  "shape": "stack",
+  "category": "数组",
+  "text": "在 [NAME] 数组的第 [IDX] 项前插入 [ITEM]",
+  "args": [
+   {
+    "name": "IDX",
+    "default": "1"
+   },
+   {
+    "name": "ITEM",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "data_list_replace",
+  "shape": "stack",
+  "category": "数组",
+  "text": "替换 [NAME] 数组的第 [IDX] 项为 [ITEM]",
+  "args": [
+   {
+    "name": "IDX",
+    "default": "1"
+   },
+   {
+    "name": "ITEM",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "data_list_item",
+  "shape": "reporter",
+  "category": "数组",
+  "text": "[NAME] 的第 [IDX] 项",
+  "args": [
+   {
+    "name": "IDX",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "data_list_length",
+  "shape": "reporter",
+  "category": "数组",
+  "text": "[NAME] 数组的项目数",
+  "args": []
+ },
+ {
+  "opcode": "data_list_contains",
+  "shape": "boolean",
+  "category": "数组",
+  "text": "[NAME] 数组包含 [ITEM] ？",
+  "args": [
+   {
+    "name": "ITEM",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "data_list_indexof",
+  "shape": "reporter",
+  "category": "数组",
+  "text": "[NAME] 数组中第一个 [ITEM] 的位置",
+  "args": [
+   {
+    "name": "ITEM",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "cmd_run",
+  "shape": "stack",
+  "category": "命令调用",
+  "text": "调用 [CMD] [WAIT]",
+  "args": [
+   {
+    "name": "CMD",
+    "default": "echo 你好"
+   }
+  ]
+ },
+ {
+  "opcode": "cmd_value",
+  "shape": "reporter",
+  "category": "命令调用",
+  "text": "调用 [CMD] 返回值",
+  "args": [
+   {
+    "name": "CMD",
+    "default": "echo 你好"
+   }
+  ]
+ },
+ {
+  "opcode": "local_create",
+  "shape": "stack",
+  "category": "本地操作",
+  "text": "创建 [KIND] [PATH] 内容 [TEXT]",
+  "args": [
+   {
+    "name": "PATH",
+    "default": "存档/进度.txt"
+   },
+   {
+    "name": "TEXT",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "local_copy",
+  "shape": "stack",
+  "category": "本地操作",
+  "text": "复制 [FROM] 到 [TO]",
+  "args": [
+   {
+    "name": "FROM",
+    "default": "存档/进度.txt"
+   },
+   {
+    "name": "TO",
+    "default": "存档/进度备份.txt"
+   }
+  ]
+ },
+ {
+  "opcode": "local_move",
+  "shape": "stack",
+  "category": "本地操作",
+  "text": "移动 [FROM] 到 [TO]",
+  "args": [
+   {
+    "name": "FROM",
+    "default": "存档/进度.txt"
+   },
+   {
+    "name": "TO",
+    "default": "存档/旧/"
+   }
+  ]
+ },
+ {
+  "opcode": "local_delete",
+  "shape": "stack",
+  "category": "本地操作",
+  "text": "删除 [PATH]",
+  "args": [
+   {
+    "name": "PATH",
+    "default": "存档/旧"
+   }
+  ]
+ },
+ {
+  "opcode": "local_exists",
+  "shape": "boolean",
+  "category": "本地操作",
+  "text": "[PATH] 存在？",
+  "args": [
+   {
+    "name": "PATH",
+    "default": "存档/进度.txt"
+   }
+  ]
+ },
+ {
+  "opcode": "local_list",
+  "shape": "reporter",
+  "category": "本地操作",
+  "text": "列出 [PATH] 里的名字 用 [SEP] 连接",
+  "args": [
+   {
+    "name": "PATH",
+    "default": "存档"
+   },
+   {
+    "name": "SEP",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "local_read",
+  "shape": "reporter",
+  "category": "本地操作",
+  "text": "读取 [PATH]",
+  "args": [
+   {
+    "name": "PATH",
+    "default": "存档/进度.txt"
+   }
+  ]
+ },
+ {
+  "opcode": "coll_set",
+  "shape": "stack",
+  "category": "碰撞箱",
+  "text": "碰撞箱设为 [MODE] 文件 [FILE]",
+  "args": [
+   {
+    "name": "FILE",
+    "default": "Models/箱子.owbox"
+   }
+  ]
+ },
+ {
+  "opcode": "coll_follow",
+  "shape": "stack",
+  "category": "碰撞箱",
+  "text": "碰撞箱跟随旋转 [ON]",
+  "args": []
+ },
+ {
+  "opcode": "coll_debug",
+  "shape": "stack",
+  "category": "碰撞箱",
+  "text": "显示碰撞箱线框 [ON]",
+  "args": []
+ },
+ {
+  "opcode": "coll_hit_point",
+  "shape": "boolean",
+  "category": "碰撞箱",
+  "text": "在 x [X] y [Y] z [Z] 是否碰到 [ROLE] 的碰撞箱",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   },
+   {
+    "name": "Z",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "coll_dir_axis",
+  "shape": "reporter",
+  "category": "碰撞箱",
+  "text": "碰到的方向轴",
+  "args": []
+ },
+ {
+  "opcode": "coll_dir_x",
+  "shape": "reporter",
+  "category": "碰撞箱",
+  "text": "碰到的方向 x",
+  "args": []
+ },
+ {
+  "opcode": "coll_dir_y",
+  "shape": "reporter",
+  "category": "碰撞箱",
+  "text": "碰到的方向 y",
+  "args": []
+ },
+ {
+  "opcode": "coll_dir_z",
+  "shape": "reporter",
+  "category": "碰撞箱",
+  "text": "碰到的方向 z",
+  "args": []
+ },
+ {
+  "opcode": "mouse_lock",
+  "shape": "stack",
+  "category": "鼠标",
+  "text": "开启鼠标控制 [ON]",
+  "args": []
+ },
+ {
+  "opcode": "mouse_moved_x",
+  "shape": "boolean",
+  "category": "鼠标",
+  "text": "鼠标x移动？",
+  "args": []
+ },
+ {
+  "opcode": "mouse_moved_y",
+  "shape": "boolean",
+  "category": "鼠标",
+  "text": "鼠标y移动？",
+  "args": []
+ },
+ {
+  "opcode": "mouse_move_x",
+  "shape": "reporter",
+  "category": "鼠标",
+  "text": "鼠标x移动量",
+  "args": []
+ },
+ {
+  "opcode": "mouse_move_y",
+  "shape": "reporter",
+  "category": "鼠标",
+  "text": "鼠标y移动量",
+  "args": []
+ },
+ {
+  "opcode": "mouse_locked",
+  "shape": "boolean",
+  "category": "鼠标",
+  "text": "指针锁定中？",
+  "args": []
+ },
+ {
+  "opcode": "mouse_cursor",
+  "shape": "stack",
+  "category": "鼠标",
+  "text": "设置鼠标样式 [STYLE]",
+  "args": []
+ },
+ {
+  "opcode": "mouse_set_xy",
+  "shape": "stack",
+  "category": "鼠标",
+  "text": "设置鼠标 x [X] y [Y]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "camera_bind",
+  "shape": "stack",
+  "category": "摄像机",
+  "text": "绑定角色至摄像机",
+  "args": []
+ },
+ {
+  "opcode": "camera_unbind",
+  "shape": "stack",
+  "category": "摄像机",
+  "text": "角色解绑摄像机",
+  "args": []
+ },
+ {
+  "opcode": "camera_move_to",
+  "shape": "stack",
+  "category": "摄像机",
+  "text": "设置摄像机坐标为 [X] [Y]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "camera_turn",
+  "shape": "stack",
+  "category": "摄像机",
+  "text": "设置摄像机旋转 [DEG] °",
+  "args": [
+   {
+    "name": "DEG",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "camera_resolution",
+  "shape": "stack",
+  "category": "摄像机",
+  "text": "设置摄像机分辨率 [LEN] [WID]",
+  "args": [
+   {
+    "name": "LEN",
+    "default": "360"
+   },
+   {
+    "name": "WID",
+    "default": "480"
+   }
+  ]
+ },
+ {
+  "opcode": "camera_get_x",
+  "shape": "reporter",
+  "category": "摄像机",
+  "text": "摄像机x坐标",
+  "args": []
+ },
+ {
+  "opcode": "camera_get_y",
+  "shape": "reporter",
+  "category": "摄像机",
+  "text": "摄像机y坐标",
+  "args": []
+ },
+ {
+  "opcode": "camera_get_rotation",
+  "shape": "reporter",
+  "category": "摄像机",
+  "text": "摄像机旋转度数",
+  "args": []
+ },
+ {
+  "opcode": "camera_res_length",
+  "shape": "reporter",
+  "category": "摄像机",
+  "text": "摄像机分辨率长",
+  "args": []
+ },
+ {
+  "opcode": "camera_res_width",
+  "shape": "reporter",
+  "category": "摄像机",
+  "text": "摄像机分辨率宽",
+  "args": []
+ },
+ {
+  "opcode": "camera_set_z",
+  "shape": "stack",
+  "category": "摄像机",
+  "text": "摄像机z坐标设为 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "camera_add_x",
+  "shape": "stack",
+  "category": "摄像机",
+  "text": "摄像机x坐标增加 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "camera_add_y",
+  "shape": "stack",
+  "category": "摄像机",
+  "text": "摄像机y坐标增加 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "camera_add_z",
+  "shape": "stack",
+  "category": "摄像机",
+  "text": "摄像机z坐标增加 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "camera_set_pitch",
+  "shape": "stack",
+  "category": "摄像机",
+  "text": "摄像机俯仰设为 [DEG] °",
+  "args": [
+   {
+    "name": "DEG",
+    "default": "30"
+   }
+  ]
+ },
+ {
+  "opcode": "camera_set_roll",
+  "shape": "stack",
+  "category": "摄像机",
+  "text": "摄像机翻滚设为 [DEG] °",
+  "args": [
+   {
+    "name": "DEG",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "camera_get_z",
+  "shape": "reporter",
+  "category": "摄像机",
+  "text": "摄像机z坐标",
+  "args": []
+ },
+ {
+  "opcode": "camera_get_pitch",
+  "shape": "reporter",
+  "category": "摄像机",
+  "text": "摄像机俯仰度数",
+  "args": []
+ },
+ {
+  "opcode": "camera_get_roll",
+  "shape": "reporter",
+  "category": "摄像机",
+  "text": "摄像机翻滚度数",
+  "args": []
+ },
+ {
+  "opcode": "hovercard_set_hint",
+  "shape": "stack",
+  "category": "悬停卡片提示",
+  "text": "悬停提示设为 [TEXT]（鼠标停在自身上自动弹）",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": "提示"
+   }
+  ]
+ },
+ {
+  "opcode": "hovercard_show",
+  "shape": "stack",
+  "category": "悬停卡片提示",
+  "text": "显示提示 [TEXT]",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": "提示"
+   }
+  ]
+ },
+ {
+  "opcode": "hovercard_hide",
+  "shape": "stack",
+  "category": "悬停卡片提示",
+  "text": "隐藏提示",
+  "args": []
+ },
+ {
+  "opcode": "hovercard_touching",
+  "shape": "boolean",
+  "category": "悬停卡片提示",
+  "text": "鼠标停在本角色上？",
+  "args": []
+ },
+ {
+  "opcode": "light_set_position",
+  "shape": "stack",
+  "category": "灯光",
+  "text": "光源位置设为 x [X] y [Y] z [Z]",
+  "args": [
+   {
+    "name": "X",
+    "default": "600"
+   },
+   {
+    "name": "Y",
+    "default": "1200"
+   },
+   {
+    "name": "Z",
+    "default": "800"
+   }
+  ]
+ },
+ {
+  "opcode": "light_set_intensity",
+  "shape": "stack",
+  "category": "灯光",
+  "text": "光源强度设为 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "0.8"
+   }
+  ]
+ },
+ {
+  "opcode": "light_set_type",
+  "shape": "stack",
+  "category": "灯光",
+  "text": "光源类型 [TYPE]",
+  "args": []
+ },
+ {
+  "opcode": "light_set_decay",
+  "shape": "stack",
+  "category": "灯光",
+  "text": "光源衰减 [DECAY]（自动切点光 · 线性 = 从近到远均匀变暗）",
+  "args": []
+ },
+ {
+  "opcode": "light_set_distance",
+  "shape": "stack",
+  "category": "灯光",
+  "text": "点光照到多远 [DIST]（自动切点光 · 0=无限远）",
+  "args": [
+   {
+    "name": "DIST",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "light_set_shadow",
+  "shape": "stack",
+  "category": "灯光",
+  "text": "阴影 [ON]",
+  "args": []
+ },
+ {
+  "opcode": "light_get_x",
+  "shape": "reporter",
+  "category": "灯光",
+  "text": "光源x坐标",
+  "args": []
+ },
+ {
+  "opcode": "light_get_y",
+  "shape": "reporter",
+  "category": "灯光",
+  "text": "光源y坐标",
+  "args": []
+ },
+ {
+  "opcode": "light_get_z",
+  "shape": "reporter",
+  "category": "灯光",
+  "text": "光源z坐标",
+  "args": []
+ },
+ {
+  "opcode": "light_get_intensity",
+  "shape": "reporter",
+  "category": "灯光",
+  "text": "光源强度",
+  "args": []
+ },
+ {
+  "opcode": "prefab_place",
+  "shape": "stack",
+  "category": "预制件",
+  "text": "在此放置（预制件）[ROLE]",
+  "args": []
+ },
+ {
+  "opcode": "prefab_start",
+  "shape": "hat",
+  "category": "预制件",
+  "text": "预制件启动时",
+  "args": []
+ },
+ {
+  "opcode": "prefab_end",
+  "shape": "stack",
+  "category": "预制件",
+  "text": "结束预制件",
+  "args": []
+ },
+ {
+  "opcode": "motion_ifonedgebounce",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "碰到边缘就反弹",
+  "args": []
+ },
+ {
+  "opcode": "motion_setrotationstyle",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "将旋转方式设为 [STYLE]",
+  "args": []
+ },
+ {
+  "opcode": "motion_change_rotation",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "方向增加 [DEG] 度",
+  "args": [
+   {
+    "name": "DEG",
+    "default": "15"
+   }
+  ]
+ },
+ {
+  "opcode": "looks_say",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "说 [MESSAGE]",
+  "args": [
+   {
+    "name": "MESSAGE",
+    "default": "你好！"
+   }
+  ]
+ },
+ {
+  "opcode": "looks_sayforsecs",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "说 [MESSAGE] [SECS] 秒",
+  "args": [
+   {
+    "name": "MESSAGE",
+    "default": "你好！"
+   },
+   {
+    "name": "SECS",
+    "default": "2"
+   }
+  ]
+ },
+ {
+  "opcode": "looks_think",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "思考 [MESSAGE]",
+  "args": [
+   {
+    "name": "MESSAGE",
+    "default": "嗯…"
+   }
+  ]
+ },
+ {
+  "opcode": "looks_thinkforsecs",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "思考 [MESSAGE] [SECS] 秒",
+  "args": [
+   {
+    "name": "MESSAGE",
+    "default": "嗯…"
+   },
+   {
+    "name": "SECS",
+    "default": "2"
+   }
+  ]
+ },
+ {
+  "opcode": "looks_switchbackdropto",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "换成背景 [BACKDROP]",
+  "args": [
+   {
+    "name": "BACKDROP",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "looks_nextbackdrop",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "下一个背景",
+  "args": []
+ },
+ {
+  "opcode": "looks_seteffectto",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "将 [EFFECT] 设为 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "looks_changeeffectby",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "将 [EFFECT] 增加 [CHANGE]",
+  "args": [
+   {
+    "name": "CHANGE",
+    "default": "25"
+   }
+  ]
+ },
+ {
+  "opcode": "looks_cleargraphiceffects",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "清除图形特效",
+  "args": []
+ },
+ {
+  "opcode": "looks_gotofrontback",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "移到 [FRONT_BACK] 层",
+  "args": []
+ },
+ {
+  "opcode": "looks_goforwardbackwardlayers",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "将 [FORWARD_BACKWARD] [NUM] 层",
+  "args": [
+   {
+    "name": "NUM",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "looks_backdropnumbername",
+  "shape": "reporter",
+  "category": "兼容",
+  "text": "背景 [NUMBER_NAME]",
+  "args": []
+ },
+ {
+  "opcode": "sound_play",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "开始播放声音 [SOUND_MENU]",
+  "args": [
+   {
+    "name": "SOUND_MENU",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "sound_playuntildone",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "播放声音 [SOUND_MENU] 等待播完",
+  "args": [
+   {
+    "name": "SOUND_MENU",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "sound_seteffectto",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "将 [EFFECT] 设为 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "100"
+   }
+  ]
+ },
+ {
+  "opcode": "sound_changeeffectby",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "将 [EFFECT] 增加 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "sound_cleareffects",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "清除音效",
+  "args": []
+ },
+ {
+  "opcode": "control_wait_until",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "等待直到 <CONDITION>",
+  "args": []
+ },
+ {
+  "opcode": "sensing_askandwait",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "询问 [QUESTION] 并等待",
+  "args": [
+   {
+    "name": "QUESTION",
+    "default": "你叫什么名字？"
+   }
+  ]
+ },
+ {
+  "opcode": "sensing_answer",
+  "shape": "reporter",
+  "category": "兼容",
+  "text": "回答",
+  "args": []
+ },
+ {
+  "opcode": "sensing_loudness",
+  "shape": "reporter",
+  "category": "兼容",
+  "text": "响度",
+  "args": []
+ },
+ {
+  "opcode": "sensing_setdragmode",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "拖动模式设为 [DRAG_MODE]",
+  "args": []
+ },
+ {
+  "opcode": "event_whenkeypressed",
+  "shape": "hat",
+  "category": "兼容",
+  "text": "当按下 [KEY_OPTION] 键",
+  "args": []
+ },
+ {
+  "opcode": "event_whenthisspriteclicked",
+  "shape": "hat",
+  "category": "兼容",
+  "text": "当角色被点击",
+  "args": []
+ },
+ {
+  "opcode": "event_whenbackdropswitchesto",
+  "shape": "hat",
+  "category": "兼容",
+  "text": "当背景换成 [BACKDROP]",
+  "args": []
+ },
+ {
+  "opcode": "event_whengreaterthan",
+  "shape": "hat",
+  "category": "兼容",
+  "text": "当 [WHENGREATERTHAN] > [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "data_showvariable",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "显示变量 [VARIABLE]",
+  "args": []
+ },
+ {
+  "opcode": "data_hidevariable",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "隐藏变量 [VARIABLE]",
+  "args": []
+ },
+ {
+  "opcode": "data_showlist",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "显示数组 [LIST]",
+  "args": []
+ },
+ {
+  "opcode": "data_hidelist",
+  "shape": "stack",
+  "category": "兼容",
+  "text": "隐藏数组 [LIST]",
+  "args": []
+ },
+ {
+  "opcode": "func_define",
+  "shape": "hat",
+  "category": "函数",
+  "text": "定义 [NAME]",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "我的函数"
+   }
+  ]
+ },
+ {
+  "opcode": "func_return",
+  "shape": "stack",
+  "category": "函数",
+  "text": "返回 [VALUE]",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "net_joinRoom",
+  "shape": "stack",
+  "category": "联机",
+  "text": "加入房间 [ROOM] 昵称 [NICK]",
+  "args": [
+   {
+    "name": "ROOM",
+    "default": "openwarp-room"
+   },
+   {
+    "name": "NICK",
+    "default": "玩家1"
+   }
+  ]
+ },
+ {
+  "opcode": "net_joinRoomPwd",
+  "shape": "stack",
+  "category": "联机",
+  "text": "加入房间 [ROOM] 昵称 [NICK] 密码 [PWD]",
+  "args": [
+   {
+    "name": "ROOM",
+    "default": "openwarp-room"
+   },
+   {
+    "name": "NICK",
+    "default": "玩家1"
+   },
+   {
+    "name": "PWD",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_joinRoomServer",
+  "shape": "stack",
+  "category": "联机",
+  "text": "加入房间 [ROOM] 昵称 [NICK] 服务器 [SERVER]",
+  "args": [
+   {
+    "name": "ROOM",
+    "default": "openwarp-room"
+   },
+   {
+    "name": "NICK",
+    "default": "玩家1"
+   }
+  ]
+ },
+ {
+  "opcode": "net_joinRoomUrl",
+  "shape": "stack",
+  "category": "联机",
+  "text": "加入房间 [ROOM] 昵称 [NICK] 用自定义服务器地址 [URL]",
+  "args": [
+   {
+    "name": "ROOM",
+    "default": "openwarp-room"
+   },
+   {
+    "name": "NICK",
+    "default": "玩家1"
+   },
+   {
+    "name": "URL",
+    "default": "wss://broker.emqx.io:8084/mqtt"
+   }
+  ]
+ },
+ {
+  "opcode": "net_waitReady",
+  "shape": "stack",
+  "category": "联机",
+  "text": "等待直到联机就绪 最多等 [SEC] 秒",
+  "args": [
+   {
+    "name": "SEC",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "net_leaveRoom",
+  "shape": "stack",
+  "category": "联机",
+  "text": "离开房间",
+  "args": []
+ },
+ {
+  "opcode": "net_setAutoReconnect",
+  "shape": "stack",
+  "category": "联机",
+  "text": "断线自动重连 [ON]",
+  "args": []
+ },
+ {
+  "opcode": "net_onConnected",
+  "shape": "hat",
+  "category": "联机",
+  "text": "当成功加入房间时",
+  "args": []
+ },
+ {
+  "opcode": "net_onDisconnected",
+  "shape": "hat",
+  "category": "联机",
+  "text": "当连接断开时",
+  "args": []
+ },
+ {
+  "opcode": "net_onKicked",
+  "shape": "hat",
+  "category": "联机",
+  "text": "当被踢出或无法加入时",
+  "args": []
+ },
+ {
+  "opcode": "net_isConnected",
+  "shape": "boolean",
+  "category": "联机",
+  "text": "已连接到房间？",
+  "args": []
+ },
+ {
+  "opcode": "net_connStatus",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "连接状态",
+  "args": []
+ },
+ {
+  "opcode": "net_lastError",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "最近的错误信息",
+  "args": []
+ },
+ {
+  "opcode": "net_myId",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "我的联机 ID",
+  "args": []
+ },
+ {
+  "opcode": "net_myNick",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "我的昵称",
+  "args": []
+ },
+ {
+  "opcode": "net_myIndex",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "我的序号（第几个）",
+  "args": []
+ },
+ {
+  "opcode": "net_currentRoom",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "当前房间号",
+  "args": []
+ },
+ {
+  "opcode": "net_peerCount",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "房间内人数",
+  "args": []
+ },
+ {
+  "opcode": "net_peerIds",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "全部成员 ID 用 [SEP] 连接",
+  "args": [
+   {
+    "name": "SEP",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_peerNicks",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "全部成员昵称 用 [SEP] 连接",
+  "args": [
+   {
+    "name": "SEP",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_nickOf",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "成员 [ID] 的昵称",
+  "args": [
+   {
+    "name": "ID",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_idOfNick",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "昵称 [NICK] 对应的 ID",
+  "args": [
+   {
+    "name": "NICK",
+    "default": "玩家1"
+   }
+  ]
+ },
+ {
+  "opcode": "net_isHost",
+  "shape": "boolean",
+  "category": "联机",
+  "text": "我是房主？",
+  "args": []
+ },
+ {
+  "opcode": "net_hostId",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "房主 ID",
+  "args": []
+ },
+ {
+  "opcode": "net_setLocked",
+  "shape": "stack",
+  "category": "联机",
+  "text": "锁定房间 [ON]（锁定后新人无法加入）",
+  "args": []
+ },
+ {
+  "opcode": "net_setMaxPeers",
+  "shape": "stack",
+  "category": "联机",
+  "text": "设置房间人数上限 [N]（0=不限）",
+  "args": [
+   {
+    "name": "N",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "net_kickPeer",
+  "shape": "stack",
+  "category": "联机",
+  "text": "踢出成员 [ID]",
+  "args": [
+   {
+    "name": "ID",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_genRoomId",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "生成随机房间号",
+  "args": []
+ },
+ {
+  "opcode": "net_broadcast",
+  "shape": "stack",
+  "category": "联机",
+  "text": "广播消息 [TEXT]",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": "大家好"
+   }
+  ]
+ },
+ {
+  "opcode": "net_sendToId",
+  "shape": "stack",
+  "category": "联机",
+  "text": "给成员 [ID] 发消息 [TEXT]",
+  "args": [
+   {
+    "name": "ID",
+    "default": ""
+   },
+   {
+    "name": "TEXT",
+    "default": "你好"
+   }
+  ]
+ },
+ {
+  "opcode": "net_sendToNick",
+  "shape": "stack",
+  "category": "联机",
+  "text": "给昵称 [NICK] 发消息 [TEXT]",
+  "args": [
+   {
+    "name": "NICK",
+    "default": "玩家2"
+   },
+   {
+    "name": "TEXT",
+    "default": "你好"
+   }
+  ]
+ },
+ {
+  "opcode": "net_onMessage",
+  "shape": "hat",
+  "category": "联机",
+  "text": "当收到消息时",
+  "args": []
+ },
+ {
+  "opcode": "net_lastMsg",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "最新消息内容",
+  "args": []
+ },
+ {
+  "opcode": "net_lastMsgFrom",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "最新消息发送者 ID",
+  "args": []
+ },
+ {
+  "opcode": "net_lastMsgNick",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "最新消息发送者昵称",
+  "args": []
+ },
+ {
+  "opcode": "net_lastSendOk",
+  "shape": "boolean",
+  "category": "联机",
+  "text": "上次消息发送成功？",
+  "args": []
+ },
+ {
+  "opcode": "net_lastSendCount",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "上次消息送达人数",
+  "args": []
+ },
+ {
+  "opcode": "net_msgQueueLen",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "待处理消息数量",
+  "args": []
+ },
+ {
+  "opcode": "net_popMsg",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "取出最早一条消息（JSON）",
+  "args": []
+ },
+ {
+  "opcode": "net_clearMsg",
+  "shape": "stack",
+  "category": "联机",
+  "text": "清空消息队列",
+  "args": []
+ },
+ {
+  "opcode": "net_emitEvent",
+  "shape": "stack",
+  "category": "联机",
+  "text": "广播事件 [NAME] 数据 [DATA]",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "开始游戏"
+   },
+   {
+    "name": "DATA",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_onEvent",
+  "shape": "hat",
+  "category": "联机",
+  "text": "当收到事件时",
+  "args": []
+ },
+ {
+  "opcode": "net_lastEventName",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "最新事件名",
+  "args": []
+ },
+ {
+  "opcode": "net_lastEventData",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "最新事件数据",
+  "args": []
+ },
+ {
+  "opcode": "net_setVar",
+  "shape": "stack",
+  "category": "联机",
+  "text": "设置共享变量 [NAME] 为 [VALUE]",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "分数"
+   },
+   {
+    "name": "VALUE",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "net_getVar",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "共享变量 [NAME]",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "分数"
+   }
+  ]
+ },
+ {
+  "opcode": "net_changeVar",
+  "shape": "stack",
+  "category": "联机",
+  "text": "把共享变量 [NAME] 增加 [VALUE]",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "分数"
+   },
+   {
+    "name": "VALUE",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "net_delVar",
+  "shape": "stack",
+  "category": "联机",
+  "text": "删除共享变量 [NAME]",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "分数"
+   }
+  ]
+ },
+ {
+  "opcode": "net_varExists",
+  "shape": "boolean",
+  "category": "联机",
+  "text": "共享变量 [NAME] 存在？",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "分数"
+   }
+  ]
+ },
+ {
+  "opcode": "net_varNames",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "全部共享变量名 用 [SEP] 连接",
+  "args": [
+   {
+    "name": "SEP",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_onVarChange",
+  "shape": "hat",
+  "category": "联机",
+  "text": "当共享变量变化时",
+  "args": []
+ },
+ {
+  "opcode": "net_changedVar",
+  "shape": "reporter",
+  "category": "联机",
+  "text": "最近变化的变量名",
+  "args": []
+ },
+ {
+  "opcode": "net_clearVars",
+  "shape": "stack",
+  "category": "",
+  "text": "清空所有共享变量",
+  "args": []
+ },
+ {
+  "opcode": "net_pushSnapshot",
+  "shape": "stack",
+  "category": "",
+  "text": "把我的共享变量同步给全员",
+  "args": []
+ },
+ {
+  "opcode": "net_zoneSet",
+  "shape": "stack",
+  "category": "",
+  "text": "设置区域变量 [VAR] 为 [VAL] 在分区 [ZONE]",
+  "args": [
+   {
+    "name": "VAR",
+    "default": "生命"
+   },
+   {
+    "name": "VAL",
+    "default": "100"
+   },
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneGet",
+  "shape": "reporter",
+  "category": "",
+  "text": "获取 [ZONE] 分区的 [VAR] 变量 没有则返回 [DEF]",
+  "args": [
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   },
+   {
+    "name": "VAR",
+    "default": "生命"
+   },
+   {
+    "name": "DEF",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneChange",
+  "shape": "stack",
+  "category": "",
+  "text": "把 [ZONE] 分区的 [VAR] 增加 [VAL]",
+  "args": [
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   },
+   {
+    "name": "VAR",
+    "default": "生命"
+   },
+   {
+    "name": "VAL",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneHas",
+  "shape": "boolean",
+  "category": "",
+  "text": "[ZONE] 分区有 [VAR] 变量？",
+  "args": [
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   },
+   {
+    "name": "VAR",
+    "default": "生命"
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneDel",
+  "shape": "stack",
+  "category": "",
+  "text": "删除 [ZONE] 分区的 [VAR] 变量",
+  "args": [
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   },
+   {
+    "name": "VAR",
+    "default": "生命"
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneNames",
+  "shape": "reporter",
+  "category": "",
+  "text": "[ZONE] 分区的全部变量名 用 [SEP] 连接",
+  "args": [
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   },
+   {
+    "name": "SEP",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneCount",
+  "shape": "reporter",
+  "category": "",
+  "text": "[ZONE] 分区的变量数量",
+  "args": [
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneClear",
+  "shape": "stack",
+  "category": "",
+  "text": "清空分区 [ZONE] 的全部变量",
+  "args": [
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneDrop",
+  "shape": "stack",
+  "category": "",
+  "text": "删除整个分区 [ZONE]",
+  "args": [
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneList",
+  "shape": "reporter",
+  "category": "",
+  "text": "全部分区名 用 [SEP] 连接",
+  "args": [
+   {
+    "name": "SEP",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneExport",
+  "shape": "reporter",
+  "category": "",
+  "text": "导出分区 [ZONE] 为 JSON",
+  "args": [
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneImport",
+  "shape": "stack",
+  "category": "",
+  "text": "导入分区 [ZONE] 从 JSON [JSON]",
+  "args": [
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   },
+   {
+    "name": "JSON",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneMode",
+  "shape": "stack",
+  "category": "",
+  "text": "设置分区 [ZONE] 为 [MODE]",
+  "args": [
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneModeOf",
+  "shape": "reporter",
+  "category": "",
+  "text": "分区 [ZONE] 的同步模式",
+  "args": [
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneSync",
+  "shape": "stack",
+  "category": "",
+  "text": "把分区 [ZONE] 同步给全员",
+  "args": [
+   {
+    "name": "ZONE",
+    "default": "玩家属性"
+   }
+  ]
+ },
+ {
+  "opcode": "net_zoneSyncAll",
+  "shape": "stack",
+  "category": "",
+  "text": "同步全部分区给全员",
+  "args": []
+ },
+ {
+  "opcode": "net_onZoneChange",
+  "shape": "hat",
+  "category": "",
+  "text": "当区域变量变化时",
+  "args": []
+ },
+ {
+  "opcode": "net_changedZone",
+  "shape": "reporter",
+  "category": "",
+  "text": "最近变化的分区名",
+  "args": []
+ },
+ {
+  "opcode": "net_broadcastState",
+  "shape": "stack",
+  "category": "",
+  "text": "广播我的状态 x:[X] y:[Y] 附加数据 [DATA]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   },
+   {
+    "name": "DATA",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_peerX",
+  "shape": "reporter",
+  "category": "",
+  "text": "玩家 [ID] 的 x 坐标",
+  "args": [
+   {
+    "name": "ID",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_peerY",
+  "shape": "reporter",
+  "category": "",
+  "text": "玩家 [ID] 的 y 坐标",
+  "args": [
+   {
+    "name": "ID",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_peerData",
+  "shape": "reporter",
+  "category": "",
+  "text": "玩家 [ID] 的附加数据",
+  "args": [
+   {
+    "name": "ID",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_peerOnline",
+  "shape": "boolean",
+  "category": "",
+  "text": "玩家 [ID] 在线？",
+  "args": [
+   {
+    "name": "ID",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_allStates",
+  "shape": "reporter",
+  "category": "",
+  "text": "全部玩家状态（JSON）",
+  "args": []
+ },
+ {
+  "opcode": "net_onPeerJoin",
+  "shape": "hat",
+  "category": "",
+  "text": "当有人加入房间时",
+  "args": []
+ },
+ {
+  "opcode": "net_onPeerLeave",
+  "shape": "hat",
+  "category": "",
+  "text": "当有人离开房间时",
+  "args": []
+ },
+ {
+  "opcode": "net_lastJoinId",
+  "shape": "reporter",
+  "category": "",
+  "text": "最近加入的玩家 ID",
+  "args": []
+ },
+ {
+  "opcode": "net_lastLeaveId",
+  "shape": "reporter",
+  "category": "",
+  "text": "最近离开的玩家 ID",
+  "args": []
+ },
+ {
+  "opcode": "net_setIce",
+  "shape": "stack",
+  "category": "",
+  "text": "设置 NAT 穿透服务器 [PRESET]",
+  "args": []
+ },
+ {
+  "opcode": "net_setNetMode",
+  "shape": "stack",
+  "category": "",
+  "text": "设置网络模式 [MODE]",
+  "args": []
+ },
+ {
+  "opcode": "net_setAutoSync",
+  "shape": "stack",
+  "category": "",
+  "text": "自动同步共享变量 [ON]",
+  "args": []
+ },
+ {
+  "opcode": "net_linkMode",
+  "shape": "reporter",
+  "category": "",
+  "text": "与成员 [ID] 的连接方式",
+  "args": [
+   {
+    "name": "ID",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_latency",
+  "shape": "reporter",
+  "category": "",
+  "text": "与成员 [ID] 的延迟 ms（-1=未知）",
+  "args": [
+   {
+    "name": "ID",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "net_netQuality",
+  "shape": "reporter",
+  "category": "",
+  "text": "网络质量评价",
+  "args": []
+ },
+ {
+  "opcode": "net_bytesSent",
+  "shape": "reporter",
+  "category": "",
+  "text": "已发送字节数",
+  "args": []
+ },
+ {
+  "opcode": "net_bytesRecv",
+  "shape": "reporter",
+  "category": "",
+  "text": "已接收字节数",
+  "args": []
+ },
+ {
+  "opcode": "net_msgTotal",
+  "shape": "reporter",
+  "category": "",
+  "text": "累计收到消息数",
+  "args": []
+ },
+ {
+  "opcode": "cloud_connect",
+  "shape": "stack",
+  "category": "云变量",
+  "text": "连接云变量服务器 [URL] 项目 [PID] 用户名 [USER]",
+  "args": [
+   {
+    "name": "URL",
+    "default": "wss://clouddata.turbowarp.org"
+   },
+   {
+    "name": "PID",
+    "default": "openwarp.local/my-project"
+   },
+   {
+    "name": "USER",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "cloud_disconnect",
+  "shape": "stack",
+  "category": "云变量",
+  "text": "断开云变量连接",
+  "args": []
+ },
+ {
+  "opcode": "cloud_isConnected",
+  "shape": "boolean",
+  "category": "云变量",
+  "text": "云变量已连接？",
+  "args": []
+ },
+ {
+  "opcode": "cloud_status",
+  "shape": "reporter",
+  "category": "云变量",
+  "text": "云变量连接状态",
+  "args": []
+ },
+ {
+  "opcode": "cloud_lastError",
+  "shape": "reporter",
+  "category": "云变量",
+  "text": "云变量最近的错误",
+  "args": []
+ },
+ {
+  "opcode": "cloud_server",
+  "shape": "reporter",
+  "category": "云变量",
+  "text": "当前云变量服务器",
+  "args": []
+ },
+ {
+  "opcode": "cloud_onConnected",
+  "shape": "hat",
+  "category": "云变量",
+  "text": "当云变量连上时",
+  "args": []
+ },
+ {
+  "opcode": "cloud_onDisconnected",
+  "shape": "hat",
+  "category": "云变量",
+  "text": "当云变量连接断开时",
+  "args": []
+ },
+ {
+  "opcode": "cloud_set",
+  "shape": "stack",
+  "category": "云变量",
+  "text": "设置云变量 [NAME] 为 [VALUE]",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "分数"
+   },
+   {
+    "name": "VALUE",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "cloud_get",
+  "shape": "reporter",
+  "category": "云变量",
+  "text": "云变量 [NAME]",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "分数"
+   }
+  ]
+ },
+ {
+  "opcode": "cloud_delete",
+  "shape": "stack",
+  "category": "云变量",
+  "text": "删除云变量 [NAME]",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "分数"
+   }
+  ]
+ },
+ {
+  "opcode": "cloud_exists",
+  "shape": "boolean",
+  "category": "云变量",
+  "text": "云变量 [NAME] 存在？",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "分数"
+   }
+  ]
+ },
+ {
+  "opcode": "cloud_names",
+  "shape": "reporter",
+  "category": "云变量",
+  "text": "全部云变量名 用 [SEP] 连接",
+  "args": [
+   {
+    "name": "SEP",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "cloud_onChange",
+  "shape": "hat",
+  "category": "云变量",
+  "text": "当云变量变化时",
+  "args": []
+ },
+ {
+  "opcode": "cloud_changedName",
+  "shape": "reporter",
+  "category": "云变量",
+  "text": "最近变化的云变量名",
+  "args": []
+ },
+ {
+  "opcode": "cloud_changedValue",
+  "shape": "reporter",
+  "category": "云变量",
+  "text": "最近变化的云变量的值",
+  "args": []
+ },
+ {
+  "opcode": "arrplus_sort",
+  "shape": "stack",
+  "category": "数组+",
+  "text": "把 [NAME] 数组按 [ORDER] 排序",
+  "args": []
+ },
+ {
+  "opcode": "arrplus_reverse",
+  "shape": "stack",
+  "category": "数组+",
+  "text": "把 [NAME] 数组倒过来",
+  "args": []
+ },
+ {
+  "opcode": "arrplus_unique",
+  "shape": "stack",
+  "category": "数组+",
+  "text": "[NAME] 数组去掉重复项",
+  "args": []
+ },
+ {
+  "opcode": "arrplus_shuffle",
+  "shape": "stack",
+  "category": "数组+",
+  "text": "把 [NAME] 数组随机打乱",
+  "args": []
+ },
+ {
+  "opcode": "arrplus_trim",
+  "shape": "stack",
+  "category": "数组+",
+  "text": "[NAME] 数组 [WHICH] [N] 项",
+  "args": [
+   {
+    "name": "N",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "arrplus_stats",
+  "shape": "reporter",
+  "category": "数组+",
+  "text": "[NAME] 数组的 [OP]",
+  "args": []
+ },
+ {
+  "opcode": "arrplus_join",
+  "shape": "reporter",
+  "category": "数组+",
+  "text": "[NAME] 数组用 [SEP] 连接",
+  "args": [
+   {
+    "name": "SEP",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "arrplus_indexof",
+  "shape": "reporter",
+  "category": "数组+",
+  "text": "[NAME] 数组里 [ITEM] 的第一个位置 没有则为 0",
+  "args": [
+   {
+    "name": "ITEM",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "dict_set",
+  "shape": "stack",
+  "category": "键值对（字典）",
+  "text": "字典 [NAME] 的 [KEY] 设为 [VALUE]",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "默认字典"
+   },
+   {
+    "name": "KEY",
+    "default": "键"
+   },
+   {
+    "name": "VALUE",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "dict_delete",
+  "shape": "stack",
+  "category": "键值对（字典）",
+  "text": "删除字典 [NAME] 里的 [KEY]",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "默认字典"
+   },
+   {
+    "name": "KEY",
+    "default": "键"
+   }
+  ]
+ },
+ {
+  "opcode": "dict_clear",
+  "shape": "stack",
+  "category": "键值对（字典）",
+  "text": "清空字典 [NAME]",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "默认字典"
+   }
+  ]
+ },
+ {
+  "opcode": "dict_get",
+  "shape": "reporter",
+  "category": "键值对（字典）",
+  "text": "字典 [NAME] 里 [KEY] 的值",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "默认字典"
+   },
+   {
+    "name": "KEY",
+    "default": "键"
+   }
+  ]
+ },
+ {
+  "opcode": "dict_has",
+  "shape": "boolean",
+  "category": "键值对（字典）",
+  "text": "字典 [NAME] 里有 [KEY] ？",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "默认字典"
+   },
+   {
+    "name": "KEY",
+    "default": "键"
+   }
+  ]
+ },
+ {
+  "opcode": "dict_keys",
+  "shape": "reporter",
+  "category": "键值对（字典）",
+  "text": "字典 [NAME] 的所有键 用 [SEP] 连接",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "默认字典"
+   },
+   {
+    "name": "SEP",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "dict_count",
+  "shape": "reporter",
+  "category": "键值对（字典）",
+  "text": "字典 [NAME] 的项数",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "默认字典"
+   }
+  ]
+ },
+ {
+  "opcode": "json_parse",
+  "shape": "reporter",
+  "category": "JSON",
+  "text": "解析 JSON [TEXT]",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "json_get",
+  "shape": "reporter",
+  "category": "JSON",
+  "text": "JSON [TEXT] 里路径 [PATH] 的值",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": ""
+   },
+   {
+    "name": "PATH",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "json_stringify",
+  "shape": "reporter",
+  "category": "JSON",
+  "text": "把 [VALUE] 变成 JSON 文本",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "你好"
+   }
+  ]
+ },
+ {
+  "opcode": "json_length",
+  "shape": "reporter",
+  "category": "JSON",
+  "text": "JSON [TEXT] 的项数",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "json_has",
+  "shape": "boolean",
+  "category": "JSON",
+  "text": "JSON [TEXT] 里有 [KEY] ？",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": ""
+   },
+   {
+    "name": "KEY",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "sys_get",
+  "shape": "reporter",
+  "category": "电脑属性",
+  "text": "电脑属性 [WHAT]",
+  "args": []
+ },
+ {
+  "opcode": "sys_all",
+  "shape": "reporter",
+  "category": "电脑属性",
+  "text": "所有电脑属性 用 [SEP] 连接",
+  "args": [
+   {
+    "name": "SEP",
+    "default": "\\n"
+   }
+  ]
+ },
+ {
+  "opcode": "fileimp_pickPath",
+  "shape": "reporter",
+  "category": "文件导入",
+  "text": "选择文件的完整路径",
+  "args": []
+ },
+ {
+  "opcode": "fileimp_pickDataUrl",
+  "shape": "reporter",
+  "category": "文件导入",
+  "text": "把选择的文件读成 data URL",
+  "args": []
+ },
+ {
+  "opcode": "fileimp_openText",
+  "shape": "reporter",
+  "category": "文件导入",
+  "text": "选择文本文件并读它的内容",
+  "args": []
+ },
+ {
+  "opcode": "fileimp_readText",
+  "shape": "reporter",
+  "category": "文件导入",
+  "text": "读工程里的文本 [RELPATH]",
+  "args": [
+   {
+    "name": "RELPATH",
+    "default": "存档/进度.txt"
+   }
+  ]
+ },
+ {
+  "opcode": "fileimp_writeText",
+  "shape": "stack",
+  "category": "文件导入",
+  "text": "把 [TEXT] 写进工程里的 [RELPATH]",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": ""
+   },
+   {
+    "name": "RELPATH",
+    "default": "存档/进度.txt"
+   }
+  ]
+ },
+ {
+  "opcode": "drop_path",
+  "shape": "reporter",
+  "category": "拖入文件",
+  "text": "拖进来的文件路径",
+  "args": []
+ },
+ {
+  "opcode": "drop_name",
+  "shape": "reporter",
+  "category": "拖入文件",
+  "text": "拖进来的文件名",
+  "args": []
+ },
+ {
+  "opcode": "drop_exists",
+  "shape": "boolean",
+  "category": "拖入文件",
+  "text": "拖进来的是一个存在的文件？",
+  "args": []
+ },
+ {
+  "opcode": "drop_text",
+  "shape": "reporter",
+  "category": "拖入文件",
+  "text": "拖进来的文件内容",
+  "args": []
+ },
+ {
+  "opcode": "drop_clear",
+  "shape": "stack",
+  "category": "拖入文件",
+  "text": "忘掉拖进来的文件",
+  "args": []
+ },
+ {
+  "opcode": "lan_myIP",
+  "shape": "reporter",
+  "category": "局域网",
+  "text": "本机局域网 IP 用 [SEP] 连接",
+  "args": [
+   {
+    "name": "SEP",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "lan_broadcast",
+  "shape": "stack",
+  "category": "局域网",
+  "text": "向局域网广播 [TEXT]",
+  "args": [
+   {
+    "name": "TEXT",
+    "default": "你好"
+   }
+  ]
+ },
+ {
+  "opcode": "lan_lastText",
+  "shape": "reporter",
+  "category": "局域网",
+  "text": "最近收到的广播内容",
+  "args": []
+ },
+ {
+  "opcode": "lan_lastFrom",
+  "shape": "reporter",
+  "category": "局域网",
+  "text": "最近收到的广播来自哪个 IP",
+  "args": []
+ },
+ {
+  "opcode": "lan_clear",
+  "shape": "stack",
+  "category": "局域网",
+  "text": "清空收到的广播",
+  "args": []
+ },
+ {
+  "opcode": "admin_isElevated",
+  "shape": "boolean",
+  "category": "管理员权限",
+  "text": "当前是管理员身份？",
+  "args": []
+ },
+ {
+  "opcode": "admin_runElevated",
+  "shape": "stack",
+  "category": "管理员权限",
+  "text": "以管理员身份运行 [CMD]",
+  "args": [
+   {
+    "name": "CMD",
+    "default": "whoami"
+   }
+  ]
+ },
+ {
+  "opcode": "admin_lastError",
+  "shape": "reporter",
+  "category": "管理员权限",
+  "text": "上次提权失败的原因",
+  "args": []
+ },
+ {
+  "opcode": "win_switch",
+  "shape": "stack",
+  "category": "窗口",
+  "text": "切换到 [NAME] 窗口",
+  "args": []
+ },
+ {
+  "opcode": "win_new",
+  "shape": "stack",
+  "category": "窗口",
+  "text": "将 [NAME] 作为新建标签页/窗口",
+  "args": []
+ },
+ {
+  "opcode": "win_send",
+  "shape": "stack",
+  "category": "窗口",
+  "text": "返回 [VALUE] 值至 [NAME] 窗口",
+  "args": [
+   {
+    "name": "VALUE",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "win_value",
+  "shape": "reporter",
+  "category": "窗口",
+  "text": "窗口返回的值",
+  "args": []
+ },
+ {
+  "opcode": "win_when_received",
+  "shape": "hat",
+  "category": "窗口",
+  "text": "当收到返回值时",
+  "args": []
+ },
+ {
+  "opcode": "event_whenbroadcastreceived",
+  "shape": "hat",
+  "category": "广播",
+  "text": "当收到 [BROADCAST_OPTION]",
+  "args": []
+ },
+ {
+  "opcode": "event_broadcast",
+  "shape": "stack",
+  "category": "广播",
+  "text": "广播 [BROADCAST_INPUT]",
+  "args": [
+   {
+    "name": "BROADCAST_INPUT",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "event_broadcastandwait",
+  "shape": "stack",
+  "category": "广播",
+  "text": "广播 [BROADCAST_INPUT] 并等待",
+  "args": [
+   {
+    "name": "BROADCAST_INPUT",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "event_broadcast_add",
+  "shape": "stack",
+  "category": "广播",
+  "text": "新建消息 [NAME]",
+  "args": [
+   {
+    "name": "NAME",
+    "default": "消息1"
+   }
+  ]
+ },
+ {
+  "opcode": "event_broadcast_remove",
+  "shape": "stack",
+  "category": "广播",
+  "text": "删除消息 [BROADCAST_OPTION]",
+  "args": []
+ },
+ {
+  "opcode": "event_broadcast_names",
+  "shape": "reporter",
+  "category": "广播",
+  "text": "所有消息 用 [SEP] 连接",
+  "args": [
+   {
+    "name": "SEP",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "event_broadcast_count",
+  "shape": "reporter",
+  "category": "广播",
+  "text": "消息数量",
+  "args": []
+ },
+ {
+  "opcode": "gl_clear",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "清屏 红 [R] 绿 [G] 蓝 [B]",
+  "args": [
+   {
+    "name": "R",
+    "default": "0.06"
+   },
+   {
+    "name": "G",
+    "default": "0.07"
+   },
+   {
+    "name": "B",
+    "default": "0.1"
+   }
+  ]
+ },
+ {
+  "opcode": "gl_color",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "设置颜色 红 [R] 绿 [G] 蓝 [B] 透明度 [A]",
+  "args": [
+   {
+    "name": "R",
+    "default": "1"
+   },
+   {
+    "name": "G",
+    "default": "1"
+   },
+   {
+    "name": "B",
+    "default": "1"
+   },
+   {
+    "name": "A",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "gl_reset_matrix",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "重置坐标变换",
+  "args": []
+ },
+ {
+  "opcode": "gl_translate",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "平移 x [X] y [Y]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "gl_rotate",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "旋转 [DEG] 度",
+  "args": [
+   {
+    "name": "DEG",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "gl_scale",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "缩放 x [SX] y [SY]",
+  "args": [
+   {
+    "name": "SX",
+    "default": "1"
+   },
+   {
+    "name": "SY",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "gl_vertex",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "顶点 x [X] y [Y]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "gl_clear_verts",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "清空顶点",
+  "args": []
+ },
+ {
+  "opcode": "gl_draw_triangle",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "画出三角形（取最后 3 个顶点）",
+  "args": []
+ },
+ {
+  "opcode": "gl_draw_strip",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "画出连续三角形（取全部顶点）",
+  "args": []
+ },
+ {
+  "opcode": "gl_camera",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "相机移到 x [X] y [Y]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "gl_camera_move",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "相机移动 x [DX] y [DY]",
+  "args": [
+   {
+    "name": "DX",
+    "default": "0"
+   },
+   {
+    "name": "DY",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "gl_zoom",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "相机缩放 [ZOOM] 倍",
+  "args": [
+   {
+    "name": "ZOOM",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "gl_fps",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "帧率设为 [FPS]",
+  "args": [
+   {
+    "name": "FPS",
+    "default": "60"
+   }
+  ]
+ },
+ {
+  "opcode": "gl_fps_now",
+  "shape": "reporter",
+  "category": "渲染（底层）",
+  "text": "当前帧率",
+  "args": []
+ },
+ {
+  "opcode": "gl_time",
+  "shape": "reporter",
+  "category": "渲染（底层）",
+  "text": "运行秒数",
+  "args": []
+ },
+ {
+  "opcode": "gl_texture",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "使用贴图 [ADDR]",
+  "args": [
+   {
+    "name": "ADDR",
+    "default": "Images/图片.png"
+   }
+  ]
+ },
+ {
+  "opcode": "gl_draw_texture",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "画出贴图 x [X] y [Y] 宽 [W] 高 [H]",
+  "args": [
+   {
+    "name": "X",
+    "default": "-100"
+   },
+   {
+    "name": "Y",
+    "default": "-100"
+   },
+   {
+    "name": "W",
+    "default": "200"
+   },
+   {
+    "name": "H",
+    "default": "200"
+   }
+  ]
+ },
+ {
+  "opcode": "gl_shader",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "片段着色器设为 [SRC]",
+  "args": [
+   {
+    "name": "SRC",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "gl_shader_clear",
+  "shape": "stack",
+  "category": "渲染（底层）",
+  "text": "恢复默认着色器",
+  "args": []
+ },
+ {
+  "opcode": "r2d_set_bg",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "背景设为 [COLOR]",
+  "args": [
+   {
+    "name": "COLOR",
+    "default": "#101318"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_clear",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "清空画面",
+  "args": []
+ },
+ {
+  "opcode": "r2d_set_color",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "颜色设为 [COLOR]",
+  "args": [
+   {
+    "name": "COLOR",
+    "default": "#4c97ff"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_set_size",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "粗细设为 [SIZE]",
+  "args": [
+   {
+    "name": "SIZE",
+    "default": "2"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_set_alpha",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "不透明度设为 [A]",
+  "args": [
+   {
+    "name": "A",
+    "default": "100"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_set_cap",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "线端设为 [CAP]",
+  "args": []
+ },
+ {
+  "opcode": "r2d_set_join",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "拐角设为 [JOIN]",
+  "args": []
+ },
+ {
+  "opcode": "r2d_set_dash",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "虚线设为 [DASH]",
+  "args": [
+   {
+    "name": "DASH",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_set_pos",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "位置设为 x [X] y [Y]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_set_angle",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "角度设为 [DEG]",
+  "args": [
+   {
+    "name": "DEG",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_set_scale",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "缩放设为 [S]",
+  "args": [
+   {
+    "name": "S",
+    "default": "100"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_set_stretch",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "x 拉伸设为 [SX] y 拉伸设为 [SY]",
+  "args": [
+   {
+    "name": "SX",
+    "default": "100"
+   },
+   {
+    "name": "SY",
+    "default": "100"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_set_fill",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "填充设为 [FILL]",
+  "args": []
+ },
+ {
+  "opcode": "r2d_set_fps",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "帧率设为 [FPS]",
+  "args": [
+   {
+    "name": "FPS",
+    "default": "60"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_line",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "在 [X1] [Y1] 到 [X2] [Y2] 绘制直线",
+  "args": [
+   {
+    "name": "X1",
+    "default": "0"
+   },
+   {
+    "name": "Y1",
+    "default": "0"
+   },
+   {
+    "name": "X2",
+    "default": "100"
+   },
+   {
+    "name": "Y2",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_poly",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "在 [P0] [P1] 至 [P2] [P3] 绘制封闭图形",
+  "args": [
+   {
+    "name": "P0",
+    "default": "-60"
+   },
+   {
+    "name": "P1",
+    "default": "-40"
+   },
+   {
+    "name": "P2",
+    "default": "60"
+   },
+   {
+    "name": "P3",
+    "default": "-40"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_tri",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "在 [X1] [Y1] [X2] [Y2] [X3] [Y3] 绘制三角形",
+  "args": [
+   {
+    "name": "X1",
+    "default": "0"
+   },
+   {
+    "name": "Y1",
+    "default": "60"
+   },
+   {
+    "name": "X2",
+    "default": "-60"
+   },
+   {
+    "name": "Y2",
+    "default": "-40"
+   },
+   {
+    "name": "X3",
+    "default": "60"
+   },
+   {
+    "name": "Y3",
+    "default": "-40"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_image",
+  "shape": "stack",
+  "category": "2D 渲染",
+  "text": "在 [X] [Y] 渲染图片 [ADDR]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   },
+   {
+    "name": "ADDR",
+    "default": "Images/图片.png"
+   }
+  ]
+ },
+ {
+  "opcode": "r2d_fps",
+  "shape": "reporter",
+  "category": "2D 渲染",
+  "text": "当前帧率",
+  "args": []
+ },
+ {
+  "opcode": "r2d_time",
+  "shape": "reporter",
+  "category": "2D 渲染",
+  "text": "运行秒数",
+  "args": []
+ },
+ {
+  "opcode": "r3d_set_bg",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "背景设为 [COLOR]",
+  "args": [
+   {
+    "name": "COLOR",
+    "default": "#0b0e14"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_clear",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "清空画面",
+  "args": []
+ },
+ {
+  "opcode": "r3d_set_cam",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "相机位置设为 x [X] y [Y] z [Z]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "2"
+   },
+   {
+    "name": "Z",
+    "default": "8"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_look",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "相机看向 x [X] y [Y] z [Z]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   },
+   {
+    "name": "Z",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_fov",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "视野设为 [FOV]",
+  "args": [
+   {
+    "name": "FOV",
+    "default": "50"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_light",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "光照颜色设为 [COLOR]",
+  "args": [
+   {
+    "name": "COLOR",
+    "default": "#ffffff"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_light_power",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "光照强度设为 [POWER]",
+  "args": [
+   {
+    "name": "POWER",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_ambient",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "环境光设为 [POWER]",
+  "args": [
+   {
+    "name": "POWER",
+    "default": "0.4"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_fog",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "雾设为 [DENSITY]",
+  "args": [
+   {
+    "name": "DENSITY",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_color",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "材质颜色设为 [COLOR]",
+  "args": [
+   {
+    "name": "COLOR",
+    "default": "#4c97ff"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_texture",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "材质贴图设为 [ADDR]",
+  "args": [
+   {
+    "name": "ADDR",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_polish",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "材质打磨设为 [V]",
+  "args": [
+   {
+    "name": "V",
+    "default": "45"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_metal",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "材质金属感设为 [V]",
+  "args": [
+   {
+    "name": "V",
+    "default": "5"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_pos",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "位置设为 x [X] y [Y] z [Z]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   },
+   {
+    "name": "Z",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_angle",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "旋转设为 x [X] y [Y] z [Z]",
+  "args": [
+   {
+    "name": "X",
+    "default": "0"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   },
+   {
+    "name": "Z",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_scale",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "缩放设为 x [X] y [Y] z [Z]",
+  "args": [
+   {
+    "name": "X",
+    "default": "1"
+   },
+   {
+    "name": "Y",
+    "default": "1"
+   },
+   {
+    "name": "Z",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_set_wire",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "线框设为 [WIRE]",
+  "args": []
+ },
+ {
+  "opcode": "r3d_set_fps",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "帧率设为 [FPS]",
+  "args": [
+   {
+    "name": "FPS",
+    "default": "60"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_cube",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "画方块 边长 [S]",
+  "args": [
+   {
+    "name": "S",
+    "default": "1"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_sphere",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "画球 半径 [R]",
+  "args": [
+   {
+    "name": "R",
+    "default": "0.5"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_plane",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "画平面 宽 [W] 高 [H]",
+  "args": [
+   {
+    "name": "W",
+    "default": "10"
+   },
+   {
+    "name": "H",
+    "default": "10"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_line",
+  "shape": "stack",
+  "category": "3D 渲染",
+  "text": "画线到 x [X] y [Y] z [Z]",
+  "args": [
+   {
+    "name": "X",
+    "default": "1"
+   },
+   {
+    "name": "Y",
+    "default": "0"
+   },
+   {
+    "name": "Z",
+    "default": "0"
+   }
+  ]
+ },
+ {
+  "opcode": "r3d_fps",
+  "shape": "reporter",
+  "category": "3D 渲染",
+  "text": "当前帧率",
+  "args": []
+ },
+ {
+  "opcode": "r3d_time",
+  "shape": "reporter",
+  "category": "3D 渲染",
+  "text": "运行秒数",
+  "args": []
+ }
+]
